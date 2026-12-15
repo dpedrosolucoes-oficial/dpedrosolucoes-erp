@@ -17,4 +17,11 @@ jobs:
       - run: npm install
       - run: npm run lint
       - run: npm run typecheck
+      # Build-time placeholders only: no database connection is opened during the build.
+      # Real Neon and Better Auth secrets must be configured in the deployment environment.
       - run: npm run build
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+          BETTER_AUTH_SECRET: ci-only-secret-that-is-at-least-32-characters-long
+          BETTER_AUTH_URL: http://localhost:3000
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
