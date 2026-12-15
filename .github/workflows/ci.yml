@@ -2,9 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
     branches: [main]
+
+concurrency:
+  group: erp-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   quality:
@@ -14,11 +18,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm install
       - run: npm run lint
       - run: npm run typecheck
-      # Build-time placeholders only: no database connection is opened during the build.
-      # Real Neon and Better Auth secrets must be configured in the deployment environment.
+      # Build-time placeholders only: no production database connection is opened during the build.
       - run: npm run build
         env:
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
