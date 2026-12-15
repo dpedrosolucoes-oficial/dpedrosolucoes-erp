@@ -835,7 +835,7 @@ export async function fulfillSalesOrder(formData:FormData) {
     for(const item of items.rows){
       if(!item.product_id) throw new Error("Existe um artigo sem produto associado; corrija a encomenda antes de expedir.");
       await client.query("select id from public.products where id=$1 and company_id=$2 for update",[item.product_id,companyId]);
-      const balance=await client.query("select coalesce(sum(case when movement_type='in' then quantity when movement_type='out' then -quantity else 0 end),0) as quantity from public.stock_movements where company_id=$1 and product_id=$2 and ($3='' or warehouse_id=$3::uuid)",[companyId,item.product_id,input.data.warehouse_id]);
+      const balance=await client.query("select coalesce(sum(case when movement_type='in' then quantity when movement_type='out' then -quantity else 0 end),0) as quantity from public.stock_movements where company_id=$1 and product_id=$2 and warehouse_id is not distinct from nullif($3,'')::uuid",[companyId,item.product_id,input.data.warehouse_id]);
       if(Number(balance.rows[0].quantity)<Number(item.quantity)) throw new Error("Stock insuficiente para expedir: "+item.description+". Disponível: "+Number(balance.rows[0].quantity));
     }
     for(const item of items.rows){
