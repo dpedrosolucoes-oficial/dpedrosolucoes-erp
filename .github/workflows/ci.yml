@@ -28,3 +28,15 @@ jobs:
           BETTER_AUTH_SECRET: ci-only-secret-that-is-at-least-32-characters-long
           BETTER_AUTH_URL: http://localhost:3000
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+  cloudflare-compatibility:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      # Diagnostic only: vinext is Cloudflare's recommended Next.js path and is still beta.
+      - run: npx --yes vinext check
