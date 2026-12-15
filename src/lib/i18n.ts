@@ -1,0 +1,58 @@
+export const translations = {
+  pt: {
+    brand: "D.PEDRO SOLUÇÕES",
+    subtitle: "Gestão empresarial integrada",
+    overview: "Visão geral",
+    sales: "Vendas e cotações",
+    purchases: "Compras",
+    inventory: "Inventário",
+    customers: "Clientes",
+    suppliers: "Fornecedores",
+    finance: "Finanças",
+    reports: "Relatórios",
+    welcome: "Bem-vindo à plataforma de gestão",
+    description: "O centro de controlo das operações comerciais e administrativas da empresa.",
+    setup: "Fundação técnica criada. Ligue o Supabase para ativar autenticação e dados.",
+    status: "Ambiente inicial",
+    pending: "Configuração pendente",
+  },
+  en: {
+    brand: "D.PEDRO SOLUÇÕES",
+    subtitle: "Integrated business management",
+    overview: "Overview",
+    sales: "Sales & quotations",
+    purchases: "Purchases",
+    inventory: "Inventory",
+    customers: "Customers",
+    suppliers: "Suppliers",
+    finance: "Finance",
+    reports: "Reports",
+    welcome: "Welcome to the management platform",
+    description: "The control center for the company's commercial and administrative operations.",
+    setup: "Technical foundation created. Connect Supabase to enable authentication and data.",
+    status: "Initial environment",
+    pending: "Setup pending",
+  },
+  fr: {
+    brand: "D.PEDRO SOLUÇÕES",
+    subtitle: "Gestion intégrée de l'entreprise",
+    overview: "Vue d'ensemble",
+    sales: "Ventes et devis",
+    purchases: "Achats",
+    inventory: "Stock",
+    customers: "Clients",
+    suppliers: "Fournisseurs",
+    finance: "Finances",
+    reports: "Rapports",
+    welcome: "Bienvenue sur la plateforme de gestion",
+    description: "Le centre de contrôle des opérations commerciales et administratives.",
+    setup: "Base technique créée. Connectez Supabase pour activer l'authentification et les données.",
+    status: "Environnement initial",
+    pending: "Configuration en attente",
+  },
+} as const;
+
+export type Locale = keyof typeof translations;
+export function getTranslations(locale: string = "pt") {
+  return translations[locale as Locale] ?? translations.pt;
+}
