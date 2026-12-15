@@ -589,3 +589,52 @@ export async function createAccountingAccount(formData:FormData) {
   revalidatePath("/dashboard/accounting");
   redirect("/dashboard/accounting?saved=1");
 }
+
+
+const receivePurchaseSchema = z.object({
+  purchase_order_id: z.string().uuid(),
+  quantity: z.coerce.number().positive().max(999999999),
+  warehouse_id: z.string().uuid().or(z.literal("")),
+  notes: z.string().trim().max(1000),
+});
+export async function receivePurchaseOrder(formData: FormData) {
+  const input=receivePurchaseSchema.safeParse({
+    purchase_order_id:formData.get("purchase_order_id"),
+    quantity:formData.get("quantity"),
+    warehouse_id:formData.get("warehouse_id")||"",
+    notes:formData.get("notes")||"",
+  });
+  if(!input.success) throw new Error("Dados de receção inválidos.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager","warehouse"]);
+  const client=await db.connect();
+  try {
+    await client.query("begin");
+    const orderResult=await client.query(
+      "select po.id,po.order_number,po.status,poi.id as item_id,poi.product_id,poi.quantity,poi.received_quantity from public.purchase_orders po join public.purchase_order_items poi on poi.company_id=po.company_id and poi.purchase_order_id=po.id where po.id=$1 and po.company_id=$2 for update of po,poi",
+      [input.data.purchase_order_id,companyId],
+    );
+    if(orderResult.rowCount!==1) throw new Error("Encomenda não encontrada ou contém múltiplas linhas. Contacte o administrador.");
+    const order=orderResult.rows[0] as {id:string;order_number:string;status:string;item_id:string;product_id:string|null;quantity:string|number;received_quantity:string|number};
+    if(!order.product_id) throw new Error("O artigo da encomenda não está associado a um produto válido.");
+    if(["cancelled","received"].includes(order.status)) throw new Error("Esta encomenda não aceita novas receções.");
+    const outstanding=Number(order.quantity)-Number(order.received_quantity);
+    if(input.data.quantity>outstanding+0.000001) throw new Error("A quantidade recebida excede a quantidade ainda pendente.");
+    if(input.data.warehouse_id){
+      const wh=await client.query("select id from public.warehouses where id=$1 and company_id=$2",[input.data.warehouse_id,companyId]);
+      if(wh.rowCount!==1) throw new Error("O armazém selecionado não pertence à sua empresa.");
+    }
+    await client.query("update public.purchase_order_items set received_quantity=received_quantity+$1 where id=$2 and company_id=$3",[input.data.quantity,order.item_id,companyId]);
+    await client.query(
+      "insert into public.stock_movements (company_id,product_id,warehouse_id,movement_type,quantity,reference,notes,created_by) values ($1,$2,nullif($3,'')::uuid,'in',$4,$5,$6,$7)",
+      [companyId,order.product_id,input.data.warehouse_id,input.data.quantity,order.order_number,input.data.notes||"Receção de encomenda de compra",userId],
+    );
+    const receivedTotal=Number(order.received_quantity)+input.data.quantity;
+    const nextStatus=receivedTotal>=Number(order.quantity)-0.000001?"received":"partially_received";
+    await client.query("update public.purchase_orders set status=$1,updated_at=now() where id=$2 and company_id=$3",[nextStatus,order.id,companyId]);
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'receive','purchase_order',$3,$4::jsonb)",[companyId,userId,order.id,JSON.stringify({order_number:order.order_number,quantity:input.data.quantity,warehouse_id:input.data.warehouse_id||null,status:nextStatus})]);
+    await client.query("commit");
+  } catch(error) {await client.query("rollback");throw error;} finally {client.release();}
+  revalidatePath("/dashboard/purchases");
+  revalidatePath("/dashboard/inventory");
+  redirect("/dashboard/purchases?saved=1");
+}
