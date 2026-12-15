@@ -275,3 +275,87 @@ export async function createQuote(formData: FormData) {
   revalidatePath("/dashboard/sales");
   redirect("/dashboard/sales?saved=1");
 }
+
+const purchaseOrderSchema = z.object({
+  supplier_id: z.string().uuid(),
+  product_id: z.string().uuid(),
+  quantity: z.coerce.number().positive().max(999999999),
+  expected_date: z.string().max(10),
+  notes: z.string().trim().max(2000),
+});
+
+export async function createPurchaseOrder(formData: FormData) {
+  const input = purchaseOrderSchema.safeParse({
+    supplier_id: formData.get("supplier_id"),
+    product_id: formData.get("product_id"),
+    quantity: formData.get("quantity"),
+    expected_date: formData.get("expected_date") || "",
+    notes: formData.get("notes") || "",
+  });
+  if (!input.success) throw new Error("Dados da encomenda inválidos. Confirme o fornecedor, artigo e quantidade.");
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "purchasing"]);
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    const supplier = await client.query("select id from public.suppliers where id = $1 and company_id = $2", [input.data.supplier_id, companyId]);
+    if (supplier.rowCount !== 1) throw new Error("O fornecedor selecionado não pertence à sua empresa.");
+    const productResult = await client.query("select id, name, cost_price from public.products where id = $1 and company_id = $2 and is_active = true", [input.data.product_id, companyId]);
+    if (productResult.rowCount !== 1) throw new Error("O produto selecionado não pertence à sua empresa.");
+    const product = productResult.rows[0] as { id: string; name: string; cost_price: string | number };
+    const unitCost = Number(product.cost_price);
+    const subtotal = Math.round(unitCost * input.data.quantity * 100) / 100;
+    const orderNumber = `COMP-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const orderResult = await client.query(
+      "insert into public.purchase_orders (company_id, supplier_id, order_number, currency, subtotal, tax_total, total, expected_date, notes, created_by) values ($1,$2,$3,'AOA',$4,0,$4,nullif($5,'')::date,$6,$7) returning id",
+      [companyId, input.data.supplier_id, orderNumber, subtotal, input.data.expected_date, input.data.notes || null, userId],
+    );
+    const orderId = orderResult.rows[0].id as string;
+    await client.query(
+      "insert into public.purchase_order_items (company_id, purchase_order_id, product_id, description, quantity, unit_cost) values ($1,$2,$3,$4,$5,$6)",
+      [companyId, orderId, product.id, product.name, input.data.quantity, unitCost],
+    );
+    await client.query(
+      "insert into public.audit_logs (company_id, actor_user_id, action, entity_type, entity_id, metadata) values ($1,$2,'create','purchase_order',$3,$4::jsonb)",
+      [companyId, userId, orderId, JSON.stringify({ order_number: orderNumber, total: subtotal, items_count: 1 })],
+    );
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+  revalidatePath("/dashboard/purchases");
+  redirect("/dashboard/purchases?saved=1");
+}
+
+const financeTransactionSchema = z.object({
+  transaction_type: z.enum(["income", "expense"]),
+  category: z.string().trim().min(2).max(100),
+  description: z.string().trim().min(2).max(500),
+  amount: z.coerce.number().positive().max(999999999999),
+  payment_method: z.string().trim().max(80),
+  reference: z.string().trim().max(120),
+  transaction_date: z.string().min(1).max(10),
+});
+
+export async function createFinanceTransaction(formData: FormData) {
+  const input = financeTransactionSchema.safeParse({
+    transaction_type: formData.get("transaction_type"),
+    category: formData.get("category"),
+    description: formData.get("description"),
+    amount: formData.get("amount"),
+    payment_method: formData.get("payment_method") || "",
+    reference: formData.get("reference") || "",
+    transaction_date: formData.get("transaction_date"),
+  });
+  if (!input.success) throw new Error("Dados do movimento inválidos. Confirme a categoria, descrição, valor e data.");
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "finance"]);
+  await createAuditedRecord(
+    companyId, userId, "finance_transaction",
+    "insert into public.finance_transactions (company_id, transaction_type, category, description, amount, currency, payment_method, reference, transaction_date, status, created_by) values ($1,$2,$3,$4,$5,'AOA',$6,$7,$8::date,'posted',$9) returning id",
+    [companyId, input.data.transaction_type, input.data.category, input.data.description, input.data.amount, input.data.payment_method || null, input.data.reference || null, input.data.transaction_date, userId],
+  );
+  revalidatePath("/dashboard/finance");
+  redirect("/dashboard/finance?saved=1");
+}
