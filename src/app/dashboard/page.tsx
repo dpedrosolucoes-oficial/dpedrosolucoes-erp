@@ -12,8 +12,8 @@ const modules = [
   { href: "/dashboard/suppliers", title: "Fornecedores", description: "Parceiros, contactos e condições de fornecimento.", icon: "🏢", group: "Operações" as const, keywords: "parceiros compras", status: "Em preparação" as const },
   { href: "/dashboard/products", title: "Produtos e serviços", description: "Catálogo, referências, preços e serviços.", icon: "📦", group: "Operações" as const, keywords: "artigos catálogo serviços", status: "Em preparação" as const },
   { href: "/dashboard/inventory", title: "Inventário", description: "Existências, armazéns e movimentos de stock.", icon: "🗃️", group: "Operações" as const, keywords: "stock armazém entradas saídas", status: "Em preparação" as const },
-  { href: "/dashboard/purchases", title: "Compras", description: "Pedidos de compra e acompanhamento de fornecedores.", icon: "🛒", group: "Operações" as const, keywords: "aquisições encomendas", status: "Em preparação" as const },
-  { href: "/dashboard/finance", title: "Finanças", description: "Receitas, despesas, pagamentos e tesouraria.", icon: "💳", group: "Administração" as const, keywords: "contabilidade caixa pagamentos", status: "Em preparação" as const },
+  { href: "/dashboard/purchases", title: "Compras", description: "Pedidos de compra e acompanhamento de fornecedores.", icon: "🛒", group: "Operações" as const, keywords: "aquisições encomendas", status: "Disponível" as const },
+  { href: "/dashboard/finance", title: "Finanças", description: "Receitas, despesas, pagamentos e tesouraria.", icon: "💳", group: "Administração" as const, keywords: "contabilidade caixa pagamentos", status: "Disponível" as const },
   { href: "/dashboard/reports", title: "Relatórios", description: "Indicadores, mapas e análise de gestão.", icon: "📊", group: "Administração" as const, keywords: "estatísticas indicadores mapas", status: "Em preparação" as const },
 ];
 
