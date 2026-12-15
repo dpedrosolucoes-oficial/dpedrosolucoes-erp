@@ -170,13 +170,22 @@ export async function createStockMovement(formData: FormData) {
   const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "warehouse"]);
   await createAuditedRecord(
     companyId, userId, "stock_movement",
-    `insert into public.stock_movements
-      (company_id, product_id, warehouse_id, movement_type, quantity, reference, notes, created_by)
-     select $1, p.id, w.id, $4, $5, $6, $7, $8
-       from public.products p
+    `with locked_product as materialized (
+       select id from public.products where id = $2 and company_id = $1 for update
+     ), current_balance as (
+       select coalesce(sum(case when sm.movement_type = 'in' then sm.quantity when sm.movement_type = 'out' then -sm.quantity else 0 end), 0) as quantity
+       from public.stock_movements sm join locked_product lp on lp.id = sm.product_id
+       where sm.company_id = $1 and sm.warehouse_id is not distinct from nullif($3, '')::uuid
+     ), inserted as (
+       insert into public.stock_movements
+         (company_id, product_id, warehouse_id, movement_type, quantity, reference, notes, created_by)
+       select $1, lp.id, w.id, $4, $5, $6, $7, $8
+       from locked_product lp cross join current_balance cb
        left join public.warehouses w on w.id = nullif($3, '')::uuid and w.company_id = $1
-      where p.id = $2 and p.company_id = $1 and ($3 = '' or w.id is not null)
-     returning id`,
+       where ($3 = '' or w.id is not null) and ($4 = 'in' or cb.quantity >= $5)
+       returning id
+     )
+     select id from inserted`,
     [companyId, input.data.product_id, input.data.warehouse_id, input.data.movement_type,
       input.data.quantity, input.data.reference || null, input.data.notes || null, userId],
   );
