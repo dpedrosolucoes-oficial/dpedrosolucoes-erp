@@ -32,16 +32,20 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+  const companyId = process.env.PUBLIC_CATALOG_COMPANY_ID;
+  if (!companyId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(companyId)) {
+    return NextResponse.json({ error: "O catálogo ainda não está associado à empresa. Contacte a equipa comercial." }, { status: 503 });
+  }
   const client = await db.connect();
   try {
     await client.query("begin");
     const reference = `DPQ-${new Date().getUTCFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const result = await client.query<{ id: string }>(
       `insert into public.quotation_requests
-        (reference, contact_name, company_name, tax_number, email, phone, notes, status, source)
-       values ($1, $2, $3, $4, $5, $6, $7, 'pending', 'public_catalog')
+        (company_id, reference, contact_name, company_name, tax_number, email, phone, notes, status, source)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', 'public_catalog')
        returning id`,
-      [reference, data.nome, data.empresa, data.nif || null, data.email, data.telefone, data.observacoes || null],
+      [companyId, reference, data.nome, data.empresa, data.nif || null, data.email, data.telefone, data.observacoes || null],
     );
     const quotationId = result.rows[0].id;
     for (const item of data.items) {
