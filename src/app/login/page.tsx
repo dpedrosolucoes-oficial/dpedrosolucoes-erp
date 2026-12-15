@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -18,7 +17,7 @@ export default function LoginPage() {
     const result = await authClient.signIn.email({ email, password, callbackURL: "/dashboard" });
     setBusy(false);
     if (result.error) { setError("Não foi possível iniciar sessão. Verifique os seus dados."); return; }
-    router.push(params.get("next")?.startsWith("/") ? params.get("next")! : "/dashboard");
+    router.push("/dashboard");
     router.refresh();
   }
 
