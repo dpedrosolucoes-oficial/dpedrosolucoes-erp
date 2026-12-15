@@ -1,0 +1,21 @@
+type Customer = { id: string; name: string };
+type Product = { id: string; name: string; sku: string | null; sale_price: string | number };
+type Invoice = { id: string; invoice_number: string; customer_name: string | null; status: string; total: string | number; currency: string; issue_date: string | Date; due_date: string | Date | null };
+export function InvoicingPanel({customers,products,invoices,canWrite,action}:{customers:Customer[];products:Product[];invoices:Invoice[];canWrite:boolean;action:(data:FormData)=>void|Promise<void>}) {
+  return <div className="mt-8 space-y-6">
+    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h2 className="text-lg font-semibold text-slate-900">Criar documento de faturação</h2>
+      <p className="mt-2 text-sm text-slate-600">O documento é criado como rascunho interno. A emissão fiscal só deve ocorrer após integração e validação dos requisitos legais aplicáveis em Angola.</p>
+      {!canWrite ? <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">O seu perfil não pode criar documentos de faturação.</p> : customers.length===0 || products.length===0 ? <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Adicione pelo menos um cliente e um produto antes de criar uma fatura.</p> : <form action={action} className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1 text-sm font-medium text-slate-700">Cliente<select name="customer_id" required className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal">{customers.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label className="grid gap-1 text-sm font-medium text-slate-700">Produto / serviço<select name="product_id" required className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal">{products.map(p=><option key={p.id} value={p.id}>{p.name}{p.sku ? " · "+p.sku : ""} · {Number(p.sale_price).toLocaleString("pt-AO")} AOA</option>)}</select></label>
+        <Field name="quantity" label="Quantidade" type="number" step="0.001" defaultValue="1" required/><Field name="tax_rate" label="Taxa (%)" type="number" step="0.01" defaultValue="0"/>
+        <Field name="due_date" label="Data de vencimento" type="date"/><Field name="notes" label="Observações"/>
+        <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white sm:col-span-2">Guardar rascunho</button>
+      </form>}
+    </section>
+    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h2 className="text-lg font-semibold text-slate-900">Documentos recentes</h2>
+      {invoices.length===0?<p className="mt-4 text-sm text-slate-500">Ainda não existem documentos de faturação.</p>:<div className="mt-4 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-3">Número</th><th className="py-3 pr-3">Cliente</th><th className="py-3 pr-3">Emissão</th><th className="py-3 pr-3">Vencimento</th><th className="py-3 pr-3">Estado</th><th className="py-3 text-right">Total</th></tr></thead><tbody className="divide-y divide-slate-100">{invoices.map(i=><tr key={i.id}><td className="py-3 pr-3 font-medium">{i.invoice_number}</td><td className="py-3 pr-3">{i.customer_name||"—"}</td><td className="py-3 pr-3">{new Date(i.issue_date).toLocaleDateString("pt-AO")}</td><td className="py-3 pr-3">{i.due_date?new Date(i.due_date).toLocaleDateString("pt-AO"):"—"}</td><td className="py-3 pr-3">{i.status==="draft"?"Rascunho":i.status==="issued"?"Emitida":i.status==="paid"?"Paga":"Anulada"}</td><td className="py-3 text-right font-semibold">{Number(i.total).toLocaleString("pt-AO",{minimumFractionDigits:2})} {i.currency}</td></tr>)}</tbody></table></div>}
+    </section>
+  </div>;
+}
+function Field({name,label,type="text",required=false,defaultValue,step}:{name:string;label:string;type?:string;required?:boolean;defaultValue?:string;step?:string}) {return <label className="grid gap-1 text-sm font-medium text-slate-700">{label}<input name={name} type={type} required={required} defaultValue={defaultValue} step={step} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>;}
