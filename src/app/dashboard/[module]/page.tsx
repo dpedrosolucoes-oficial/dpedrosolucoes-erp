@@ -46,7 +46,26 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
     [session.user.id],
   );
   const profile = profileResult.rows[0] as { full_name: string | null; role: string; company_id: string | null; is_active: boolean } | undefined;
-  if (!profile || !profile.is_active) redirect("/login?error=inactive");
+  if (!profile || !profile.is_active || !profile.company_id) redirect("/login?error=inactive");
+
+  // Enforce read access on the server before loading tenant data. Hiding write
+  // controls alone is not sufficient for confidential finance and HR records.
+  const moduleReadRoles: Record<ModuleKey, string[]> = {
+    customers: ["owner", "admin", "manager", "sales"],
+    suppliers: ["owner", "admin", "manager", "sales"],
+    products: ["owner", "admin", "manager", "sales"],
+    inventory: ["owner", "admin", "manager", "warehouse"],
+    sales: ["owner", "admin", "manager", "sales"],
+    purchases: ["owner", "admin", "manager", "warehouse"],
+    finance: ["owner", "admin", "manager", "finance"],
+    reports: ["owner", "admin", "manager", "finance"],
+    employees: ["owner", "admin", "manager"],
+    invoicing: ["owner", "admin", "manager", "sales", "finance"],
+    accounting: ["owner", "admin", "manager", "finance"],
+  };
+  if (!moduleReadRoles[module as ModuleKey].includes(profile.role)) {
+    redirect("/dashboard?error=forbidden");
+  }
 
   let records: RecordRow[] = [];
   if (profile.company_id && module === "customers") {
