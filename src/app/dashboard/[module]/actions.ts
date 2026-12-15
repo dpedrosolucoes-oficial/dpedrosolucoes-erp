@@ -474,12 +474,22 @@ export async function createAccountingEntry(formData: FormData) {
     throw new Error("Lançamento inválido. O débito e o crédito devem ser contas diferentes e o valor positivo.");
   }
   const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "finance"]);
-  const entryNumber = `LAN-${new Date().getFullYear()}-${crypto.randomUUID().slice(0,8).toUpperCase()}`;
-  await createAuditedRecord(
-    companyId, userId, "accounting_entry",
-    "insert into public.accounting_entries (company_id, entry_number, entry_date, description, debit_account, credit_account, amount, currency, status, created_by) values ($1,$2,$3::date,$4,$5,$6,$7,'AOA','posted',$8) returning id",
-    [companyId, entryNumber, input.data.entry_date, input.data.description, input.data.debit_account, input.data.credit_account, input.data.amount, userId],
-  );
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    const accounts = await client.query(
+      "select account_code from public.accounting_accounts where company_id=$1 and is_active=true and account_code=any($2::text[])",
+      [companyId,[input.data.debit_account,input.data.credit_account]],
+    );
+    if (accounts.rowCount !== 2) throw new Error("As duas contas devem existir e estar ativas no plano de contas da empresa.");
+    const entryNumber = "LAN-" + new Date().getFullYear() + "-" + crypto.randomUUID().slice(0,8).toUpperCase();
+    const result = await client.query(
+      "insert into public.accounting_entries (company_id, entry_number, entry_date, description, debit_account, credit_account, amount, currency, status, created_by) values ($1,$2,$3::date,$4,$5,$6,$7,'AOA','posted',$8) returning id",
+      [companyId,entryNumber,input.data.entry_date,input.data.description,input.data.debit_account,input.data.credit_account,input.data.amount,userId],
+    );
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'create','accounting_entry',$3,$4::jsonb)",[companyId,userId,result.rows[0].id,JSON.stringify({entry_number:entryNumber,amount:input.data.amount,debit:input.data.debit_account,credit:input.data.credit_account})]);
+    await client.query("commit");
+  } catch(error) { await client.query("rollback"); throw error; } finally { client.release(); }
   revalidatePath("/dashboard/accounting");
   redirect("/dashboard/accounting?saved=1");
 }
