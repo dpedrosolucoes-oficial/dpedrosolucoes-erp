@@ -1,0 +1,64 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { db } from "@/lib/db";
+
+export const runtime = "nodejs";
+
+const quotationSchema = z.object({
+  nome: z.string().trim().min(2).max(120),
+  empresa: z.string().trim().min(2).max(160),
+  nif: z.string().trim().max(40).optional().default(""),
+  email: z.string().trim().email().max(254),
+  telefone: z.string().trim().min(5).max(40),
+  observacoes: z.string().trim().max(3000).optional().default(""),
+  items: z.array(z.object({
+    productId: z.string().trim().min(1).max(80),
+    productName: z.string().trim().min(2).max(180),
+    quantity: z.number().int().min(1).max(99),
+  })).min(1).max(30),
+});
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "O pedido enviado não contém JSON válido." }, { status: 400 });
+  }
+
+  const parsed = quotationSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Verifique os dados obrigatórios e os artigos selecionados." }, { status: 400 });
+  }
+
+  const data = parsed.data;
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    const reference = `DPQ-${new Date().getUTCFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const result = await client.query<{ id: string }>(
+      `insert into public.quotation_requests
+        (reference, contact_name, company_name, tax_number, email, phone, notes, status, source)
+       values ($1, $2, $3, $4, $5, $6, $7, 'pending', 'public_catalog')
+       returning id`,
+      [reference, data.nome, data.empresa, data.nif || null, data.email, data.telefone, data.observacoes || null],
+    );
+    const quotationId = result.rows[0].id;
+    for (const item of data.items) {
+      await client.query(
+        `insert into public.quotation_request_items
+          (quotation_id, product_code, product_name, quantity)
+         values ($1, $2, $3, $4)`,
+        [quotationId, item.productId, item.productName, item.quantity],
+      );
+    }
+    await client.query("commit");
+    return NextResponse.json({ ok: true, reference }, { status: 201 });
+  } catch (error) {
+    await client.query("rollback");
+    console.error("Falha ao registar pedido de cotação:", error);
+    return NextResponse.json({ error: "O serviço de cotação ainda não está configurado. Contacte a equipa comercial." }, { status: 503 });
+  } finally {
+    client.release();
+  }
+}
