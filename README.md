@@ -50,8 +50,8 @@ npx auth@latest migrate
 - O dashboard e as páginas dos módulos validam a sessão no servidor.
 - O registo não concede automaticamente associação à empresa nem privilégios administrativos.
 - Os registos operacionais usam `company_id`; as relações entre documentos, clientes, fornecedores e produtos são limitadas à mesma empresa por chaves compostas.
-- As operações de escrita permanecem desativadas até serem concluídas as validações de autorização por empresa e papel.
-- A interface contém os módulos de clientes, fornecedores, produtos, inventário, vendas, compras, finanças e relatórios.
+- As operações de escrita são executadas por ações no servidor, com validação de sessão, empresa e papel; continuam sujeitas a testes de integração antes de produção.
+- Módulos implementados: clientes, fornecedores, produtos, inventário, vendas e cotações, encomendas e receção de compras, finanças, relatórios, Recursos Humanos (colaboradores, ausências, assiduidade e processamento salarial interno), faturação interna e contabilidade.
 
 ## Migrações
 
