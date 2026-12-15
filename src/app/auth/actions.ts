@@ -8,14 +8,6 @@ const emailSchema = z.string().trim().email().max(254);
 const passwordSchema = z.string().min(10, "A palavra-passe deve ter pelo menos 10 caracteres.").max(128);
 const fullNameSchema = z.string().trim().min(2).max(120);
 
-function authError(message: string): string {
-  const safe = message.toLowerCase();
-  if (safe.includes("invalid login credentials")) return "E-mail ou palavra-passe incorretos.";
-  if (safe.includes("user already registered")) return "Este e-mail já está registado. Tente iniciar sessão.";
-  if (safe.includes("email not confirmed")) return "Confirme o seu e-mail antes de iniciar sessão.";
-  return "Não foi possível concluir a operação. Verifique os dados e tente novamente.";
-}
-
 export async function signIn(formData: FormData) {
   const email = emailSchema.safeParse(formData.get("email"));
   const password = z.string().min(1).safeParse(formData.get("password"));
