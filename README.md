@@ -33,7 +33,7 @@ npm run dev
 
 ## Estado da base de dados
 
-O projeto Supabase contém atualmente 28 tabelas no schema `public`. As 28 têm RLS ativado. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
+O projeto Supabase contém atualmente 29 tabelas no schema `public`. As 28 têm RLS ativado. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
 
 Migrações registadas no Supabase:
 
@@ -75,4 +75,9 @@ Nunca colocar passwords, tokens, chaves ou ficheiros `.env` no GitHub ou nesta d
 
 ## Módulos existentes no código
 
-Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, finanças, relatórios, Recursos Humanos, faturação interna e contabilidade. A presença de uma página ou tabela não equivale a validação funcional completa.
+Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, finanças, relatórios, Recursos Humanos, faturação interna, contabilidade e biblioteca de vídeos publicitários. A presença de uma página ou tabela não equivale a validação funcional completa.
+
+
+## Vídeos e publicidade
+
+O website apresenta vídeos publicados na secção de publicidade. A gestão é feita em `/dashboard/marketing`, com controlo por empresa e perfil. A migração `011_marketing_media` cria a tabela com RLS ativado e sem políticas públicas; a leitura pública é feita apenas no servidor para conteúdos publicados. Nesta fase são aceites URLs HTTPS do YouTube, Vimeo ou MP4; upload direto de ficheiros e armazenamento Cloudflare R2 ainda não estão configurados.
