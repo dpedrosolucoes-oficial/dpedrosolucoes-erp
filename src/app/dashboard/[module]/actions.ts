@@ -638,3 +638,111 @@ export async function receivePurchaseOrder(formData: FormData) {
   revalidatePath("/dashboard/inventory");
   redirect("/dashboard/purchases?saved=1");
 }
+
+
+const leaveRequestSchema=z.object({
+  employee_id:z.string().uuid(),
+  leave_type:z.enum(["annual","sick","unpaid","maternity","paternity","other"]),
+  start_date:z.string().min(10).max(10),
+  end_date:z.string().min(10).max(10),
+  reason:z.string().trim().max(1000),
+});
+export async function createLeaveRequest(formData:FormData) {
+  const input=leaveRequestSchema.safeParse({
+    employee_id:formData.get("employee_id"),leave_type:formData.get("leave_type"),
+    start_date:formData.get("start_date"),end_date:formData.get("end_date"),reason:formData.get("reason")||"",
+  });
+  if(!input.success||input.data.end_date<input.data.start_date) throw new Error("Pedido de ausência inválido. Confirme as datas.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager"]);
+  await createAuditedRecord(companyId,userId,"employee_leave_request",
+    "insert into public.employee_leave_requests (company_id,employee_id,leave_type,start_date,end_date,reason,created_by) select $1,id,$3,$4::date,$5::date,$6,$7 from public.employees where id=$2 and company_id=$1 and employment_status='active' returning id",
+    [companyId,input.data.employee_id,input.data.leave_type,input.data.start_date,input.data.end_date,input.data.reason||null,userId]);
+  revalidatePath("/dashboard/employees");
+  redirect("/dashboard/employees?saved=1");
+}
+
+const leaveReviewSchema=z.object({leave_id:z.string().uuid(),status:z.enum(["approved","rejected"])});
+export async function reviewLeaveRequest(formData:FormData) {
+  const input=leaveReviewSchema.safeParse({leave_id:formData.get("leave_id"),status:formData.get("status")});
+  if(!input.success) throw new Error("Decisão de ausência inválida.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager"]);
+  const client=await db.connect();
+  try{
+    await client.query("begin");
+    const result=await client.query("update public.employee_leave_requests set status=$1,reviewed_by=$2,reviewed_at=now() where id=$3 and company_id=$4 and status='pending' returning id,employee_id,leave_type,start_date,end_date",[input.data.status,userId,input.data.leave_id,companyId]);
+    if(result.rowCount!==1) throw new Error("Pedido não encontrado ou já analisado.");
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'review','employee_leave_request',$3,$4::jsonb)",[companyId,userId,input.data.leave_id,JSON.stringify({status:input.data.status})]);
+    await client.query("commit");
+  }catch(error){await client.query("rollback");throw error;}finally{client.release();}
+  revalidatePath("/dashboard/employees");
+  redirect("/dashboard/employees?saved=1");
+}
+
+const payrollItemSchema=z.object({
+  employee_id:z.string().uuid(),
+  period_month:z.string().regex(/^\\d{4}-(0[1-9]|1[0-2])$/),
+  allowances:z.coerce.number().min(0).max(999999999999),
+  deductions:z.coerce.number().min(0).max(999999999999),
+  notes:z.string().trim().max(1000),
+});
+export async function savePayrollItem(formData:FormData) {
+  const input=payrollItemSchema.safeParse({
+    employee_id:formData.get("employee_id"),period_month:formData.get("period_month"),
+    allowances:formData.get("allowances")||0,deductions:formData.get("deductions")||0,notes:formData.get("notes")||"",
+  });
+  if(!input.success) throw new Error("Dados de processamento salarial inválidos.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager","finance"]);
+  const client=await db.connect();
+  try{
+    await client.query("begin");
+    const employee=await client.query("select id,base_salary from public.employees where id=$1 and company_id=$2 and employment_status='active'",[input.data.employee_id,companyId]);
+    if(employee.rowCount!==1) throw new Error("Colaborador ativo não encontrado nesta empresa.");
+    const base=Number(employee.rows[0].base_salary);
+    if(input.data.deductions>base+input.data.allowances) throw new Error("As deduções não podem exceder o valor bruto.");
+    const period=input.data.period_month+"-01";
+    await client.query("insert into public.payroll_runs (company_id,period_month,created_by) values ($1,$2::date,$3) on conflict (company_id,period_month) do nothing",[companyId,period,userId]);
+    const run=await client.query("select id,status from public.payroll_runs where company_id=$1 and period_month=$2::date for update",[companyId,period]);
+    if(run.rowCount!==1||run.rows[0].status!=="draft") throw new Error("O processamento salarial já foi aprovado ou fechado.");
+    await client.query("insert into public.payroll_items (company_id,payroll_run_id,employee_id,base_salary,allowances,deductions,notes) values ($1,$2,$3,$4,$5,$6,$7) on conflict (company_id,payroll_run_id,employee_id) do update set base_salary=excluded.base_salary,allowances=excluded.allowances,deductions=excluded.deductions,notes=excluded.notes",[companyId,run.rows[0].id,input.data.employee_id,base,input.data.allowances,input.data.deductions,input.data.notes||null]);
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'upsert','payroll_item',$3,$4::jsonb)",[companyId,userId,run.rows[0].id,JSON.stringify({employee_id:input.data.employee_id,period_month:input.data.period_month,base_salary:base,allowances:input.data.allowances,deductions:input.data.deductions})]);
+    await client.query("commit");
+  }catch(error){await client.query("rollback");throw error;}finally{client.release();}
+  revalidatePath("/dashboard/employees");
+  redirect("/dashboard/employees?saved=1");
+}
+
+const payrollRunSchema=z.object({payroll_run_id:z.string().uuid()});
+export async function approvePayrollRun(formData:FormData) {
+  const input=payrollRunSchema.safeParse({payroll_run_id:formData.get("payroll_run_id")});
+  if(!input.success) throw new Error("Processamento salarial inválido.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager","finance"]);
+  const result=await db.query("update public.payroll_runs set status='approved',approved_by=$1,approved_at=now() where id=$2 and company_id=$3 and status='draft' and exists(select 1 from public.payroll_items where payroll_run_id=$2 and company_id=$3) returning id",[userId,input.data.payroll_run_id,companyId]);
+  if(result.rowCount!==1) throw new Error("Não foi possível aprovar o processamento: confirme se contém colaboradores e continua em rascunho.");
+  revalidatePath("/dashboard/employees");
+  redirect("/dashboard/employees?saved=1");
+}
+export async function payPayrollRun(formData:FormData) {
+  const input=payrollRunSchema.safeParse({payroll_run_id:formData.get("payroll_run_id")});
+  if(!input.success) throw new Error("Processamento salarial inválido.");
+  const {companyId,userId}=await requireCompany(["owner","admin","finance"]);
+  const client=await db.connect();
+  try{
+    await client.query("begin");
+    const run=await client.query("select id,period_month,status from public.payroll_runs where id=$1 and company_id=$2 for update",[input.data.payroll_run_id,companyId]);
+    if(run.rowCount!==1||run.rows[0].status!=="approved") throw new Error("Só é possível pagar um processamento aprovado.");
+    const totals=await client.query("select count(*)::int as count,coalesce(sum(net_pay),0) as total from public.payroll_items where payroll_run_id=$1 and company_id=$2",[input.data.payroll_run_id,companyId]);
+    const total=Number(totals.rows[0].total);
+    if(!total||Number(totals.rows[0].count)===0) throw new Error("O processamento não contém valores a pagar.");
+    await client.query("insert into public.accounting_accounts (company_id,account_code,account_name,account_type) values ($1,'61-Remuneracoes','Gastos com remunerações','expense'),($1,'11-Caixa/Bancos','Caixa e bancos','asset') on conflict (company_id,account_code) do nothing",[companyId]);
+    const entryNumber="SAL-"+new Date().getFullYear()+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
+    await client.query("insert into public.finance_transactions (company_id,transaction_type,category,description,amount,currency,payment_method,reference,transaction_date,status,created_by) values ($1,'expense','Processamento salarial',$2,$3,'AOA','Transferência bancária',$4,current_date,'posted',$5)",[companyId,"Pagamento de salários "+String(run.rows[0].period_month).slice(0,7),total,entryNumber,userId]);
+    await client.query("insert into public.accounting_entries (company_id,entry_number,entry_date,description,debit_account,credit_account,amount,currency,source_type,source_id,status,created_by) values ($1,$2,current_date,$3,'61-Remuneracoes','11-Caixa/Bancos',$4,'AOA','payroll_run',$5,'posted',$6)",[companyId,entryNumber,"Pagamento de salários "+String(run.rows[0].period_month).slice(0,7),total,input.data.payroll_run_id,userId]);
+    await client.query("update public.payroll_runs set status='paid',paid_at=now() where id=$1 and company_id=$2",[input.data.payroll_run_id,companyId]);
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'pay','payroll_run',$3,$4::jsonb)",[companyId,userId,input.data.payroll_run_id,JSON.stringify({total,items:Number(totals.rows[0].count),entry_number:entryNumber})]);
+    await client.query("commit");
+  }catch(error){await client.query("rollback");throw error;}finally{client.release();}
+  revalidatePath("/dashboard/employees");
+  revalidatePath("/dashboard/finance");
+  revalidatePath("/dashboard/accounting");
+  redirect("/dashboard/employees?saved=1");
+}
