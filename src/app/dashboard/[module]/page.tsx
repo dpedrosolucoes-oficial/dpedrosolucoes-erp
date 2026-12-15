@@ -81,7 +81,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
     inventoryWarehouses = warehouseResult.rows as typeof inventoryWarehouses;
     inventoryBalances = balanceResult.rows as typeof inventoryBalances;
   }
-  const purchasingCanWrite = ["owner", "admin", "manager", "purchasing"].includes(profile.role);
+  const purchasingCanWrite = ["owner", "admin", "manager"].includes(profile.role);
   let purchaseSuppliers: { id: string; name: string }[] = [];
   let purchaseProducts: { id: string; name: string; sku: string | null; cost_price: string | number }[] = [];
   let purchaseOrders: { id: string; order_number: string; supplier_name: string | null; status: string; total: string | number; currency: string; order_date: string | Date; expected_date: string | Date | null }[] = [];
