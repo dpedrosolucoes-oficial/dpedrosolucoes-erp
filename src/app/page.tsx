@@ -31,6 +31,7 @@ export default function HomePage() {
             <a href="#empresa" className="transition hover:text-orange-600">Empresa</a>
             <a href="#servicos" className="transition hover:text-orange-600">Serviços</a>
             <a href="#plataforma" className="transition hover:text-orange-600">Plataforma ERP</a>
+            <Link href="/catalogo" className="transition hover:text-orange-600">Catálogo</Link>
             <Link href="/contactos" className="transition hover:text-orange-600">Contactos</Link>
           </nav>
           <Link href="/login" className="rounded-lg bg-[#12243a] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#234464] sm:text-sm">
@@ -102,7 +103,7 @@ export default function HomePage() {
       </section>
 
       <section id="plataforma" className="mx-auto max-w-7xl px-5 py-16 sm:py-20">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div className="max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-600">Plataforma de gestão</p><h2 className="mt-3 text-3xl font-bold tracking-tight text-[#12243a]">Um ERP, várias áreas ligadas.</h2><p className="mt-4 text-sm leading-7 text-slate-500">A estrutura contempla os módulos abaixo. As funcionalidades continuam em implementação e validação antes da utilização em produção.</p></div><Link href="/login" className="w-fit rounded-lg border border-[#12243a] px-5 py-3 text-sm font-bold text-[#12243a] transition hover:bg-[#12243a] hover:text-white">Área reservada <span aria-hidden="true">→</span></Link></div>
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div className="max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-600">Plataforma de gestão</p><h2 className="mt-3 text-3xl font-bold tracking-tight text-[#12243a]">Um ERP, várias áreas ligadas.</h2><p className="mt-4 text-sm leading-7 text-slate-500">A estrutura contempla os módulos abaixo. As funcionalidades continuam em implementação e validação antes da utilização em produção.</p></div><div className="flex flex-wrap gap-3"><Link href="/catalogo" className="w-fit rounded-lg bg-orange-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-600">Ver catálogo</Link><Link href="/login" className="w-fit rounded-lg border border-[#12243a] px-5 py-3 text-sm font-bold text-[#12243a] transition hover:bg-[#12243a] hover:text-white">Área reservada <span aria-hidden="true">→</span></Link></div></div>
         <div className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {modules.map(([title, description], index) => <article key={title} className="flex gap-4 rounded-xl border border-slate-200 bg-white p-5"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#edf3f8] text-xs font-black text-[#1b527c]">{String(index + 1).padStart(2, "0")}</span><div><h3 className="text-sm font-bold text-[#12243a]">{title}</h3><p className="mt-1.5 text-xs leading-6 text-slate-500">{description}</p></div></article>)}
         </div>
