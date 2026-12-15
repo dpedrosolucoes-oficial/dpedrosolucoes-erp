@@ -30,6 +30,9 @@ npx auth@latest migrate
 8. Depois de as tabelas Better Auth existirem, aplique no SQL Editor do Neon, pela ordem:
    - `db/migrations/001_business_schema.sql`
    - `db/migrations/002_operational_modules.sql`
+   - `db/migrations/003_hr_billing_accounting.sql`
+   - `db/migrations/004_billing_payments_and_accounting_plan.sql`
+   - `db/migrations/005_hr_payroll_attendance.sql`
 9. Execute `npm run dev`.
 
 ## Variáveis privadas
@@ -55,6 +58,11 @@ npx auth@latest migrate
 1. Better Auth: `npx auth@latest migrate`.
 2. Estrutura empresarial: `db/migrations/001_business_schema.sql`.
 3. Módulos operacionais: `db/migrations/002_operational_modules.sql`.
+4. Recursos Humanos, faturação e contabilidade: `db/migrations/003_hr_billing_accounting.sql`.
+5. Recebimentos e plano de contas: `db/migrations/004_billing_payments_and_accounting_plan.sql`.
+6. Férias, assiduidade e processamento salarial: `db/migrations/005_hr_payroll_attendance.sql`.
+
+Os módulos são funcionalidades internas em validação. A emissão fiscal certificada, retenções legais e regras de processamento salarial exigem integração e validação profissional local.
 
 ## Idiomas
 
