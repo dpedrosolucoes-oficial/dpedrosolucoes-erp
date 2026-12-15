@@ -89,6 +89,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
     inventoryBalances = balanceResult.rows as typeof inventoryBalances;
   }
   const purchasingCanWrite = ["owner", "admin", "manager"].includes(profile.role);
+  const purchaseReceiveCanWrite = purchasingCanWrite || profile.role === "warehouse";
   let purchaseSuppliers: { id: string; name: string }[] = [];
   let purchaseProducts: { id: string; name: string; sku: string | null; cost_price: string | number }[] = [];
   let purchaseOrders: { id: string; order_number: string; supplier_name: string | null; status: string; total: string | number; currency: string; order_date: string | Date; expected_date: string | Date | null; product_name: string; quantity: string | number; received_quantity: string | number }[] = [];
@@ -184,7 +185,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
         ) : module === "purchases" ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Encomenda de compra registada com sucesso.</p>}
-            <PurchasesPanel suppliers={purchaseSuppliers} products={purchaseProducts} orders={purchaseOrders} warehouses={purchaseWarehouses} canWrite={purchasingCanWrite} action={createPurchaseOrder} receiveAction={receivePurchaseOrder} />
+            <PurchasesPanel suppliers={purchaseSuppliers} products={purchaseProducts} orders={purchaseOrders} warehouses={purchaseWarehouses} canWrite={purchasingCanWrite} canReceive={purchaseReceiveCanWrite} action={createPurchaseOrder} receiveAction={receivePurchaseOrder} />
           </>
         ) : module === "finance" ? (
           <>
