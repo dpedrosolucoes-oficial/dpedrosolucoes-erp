@@ -38,7 +38,7 @@ renderAll();go('home');
 async function signSession(exp, secret) {
  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(String(exp))));
- return btoa(String.fromCharCode(...sig)).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+ return btoa(String.fromCharCode(...sig)).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
 }
 async function validSession(request, secret) {
  const raw = (request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("dp_admin="))?.slice(9);
