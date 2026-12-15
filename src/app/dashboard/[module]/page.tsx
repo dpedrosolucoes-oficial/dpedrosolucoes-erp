@@ -20,6 +20,9 @@ const modules = {
   purchases: { title: "Compras", description: "Encomendas de compra e acompanhamento de fornecedores.", icon: "🛒" },
   finance: { title: "Finanças", description: "Receitas, despesas, pagamentos e movimentos financeiros.", icon: "💳" },
   reports: { title: "Relatórios", description: "Indicadores operacionais, comerciais e financeiros.", icon: "📊" },
+  employees: { title: "Recursos Humanos", description: "Registo de colaboradores e gestão de pessoal.", icon: "🧑‍💼" },
+  invoicing: { title: "Faturação", description: "Documentos comerciais, clientes e controlo de cobrança.", icon: "🧾" },
+  accounting: { title: "Contabilidade", description: "Lançamentos contabilísticos e controlo de contas.", icon: "📚" },
 } as const;
 
 type ModuleKey = keyof typeof modules;
