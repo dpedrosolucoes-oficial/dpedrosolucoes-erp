@@ -830,7 +830,7 @@ export async function fulfillSalesOrder(formData:FormData) {
       const wh=await client.query("select id from public.warehouses where id=$1 and company_id=$2",[input.data.warehouse_id,companyId]);
       if(wh.rowCount!==1) throw new Error("O armazém selecionado não pertence à sua empresa.");
     }
-    const items=await client.query("select id,product_id,description,quantity from public.sales_order_items where company_id=$1 and sales_order_id=$2 for update",[companyId,input.data.sales_order_id]);
+    const items=await client.query("select product_id,string_agg(description, ', ') as description,sum(quantity) as quantity from public.sales_order_items where company_id=$1 and sales_order_id=$2 group by product_id",[companyId,input.data.sales_order_id]);
     if(items.rowCount===0) throw new Error("A encomenda não contém artigos.");
     for(const item of items.rows){
       if(!item.product_id) throw new Error("Existe um artigo sem produto associado; corrija a encomenda antes de expedir.");
