@@ -125,3 +125,61 @@ export async function createProduct(formData: FormData) {
   revalidatePath("/dashboard/products");
   redirect("/dashboard/products?saved=1");
 }
+
+
+const warehouseSchema = z.object({
+  name: z.string().trim().min(2).max(160),
+  location: z.string().trim().max(300),
+});
+
+const stockMovementSchema = z.object({
+  product_id: z.string().uuid(),
+  warehouse_id: z.string().uuid().or(z.literal("")),
+  movement_type: z.enum(["in", "out"]),
+  quantity: z.coerce.number().positive().max(999999999),
+  reference: z.string().trim().max(120),
+  notes: z.string().trim().max(1000),
+});
+
+export async function createWarehouse(formData: FormData) {
+  const input = warehouseSchema.safeParse({
+    name: formData.get("name"),
+    location: formData.get("location") || "",
+  });
+  if (!input.success) throw new Error("Dados do armazém inválidos.");
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "warehouse"]);
+  await createAuditedRecord(
+    companyId, userId, "warehouse",
+    "insert into public.warehouses (company_id, name, location) values ($1,$2,$3) returning id",
+    [companyId, input.data.name, input.data.location || null],
+  );
+  revalidatePath("/dashboard/inventory");
+  redirect("/dashboard/inventory?saved=1");
+}
+
+export async function createStockMovement(formData: FormData) {
+  const input = stockMovementSchema.safeParse({
+    product_id: formData.get("product_id"),
+    warehouse_id: formData.get("warehouse_id") || "",
+    movement_type: formData.get("movement_type"),
+    quantity: formData.get("quantity"),
+    reference: formData.get("reference") || "",
+    notes: formData.get("notes") || "",
+  });
+  if (!input.success) throw new Error("Dados do movimento inválidos. Confirme o produto e a quantidade.");
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "warehouse"]);
+  await createAuditedRecord(
+    companyId, userId, "stock_movement",
+    `insert into public.stock_movements
+      (company_id, product_id, warehouse_id, movement_type, quantity, reference, notes, created_by)
+     select $1, p.id, w.id, $4, $5, $6, $7, $8
+       from public.products p
+       left join public.warehouses w on w.id = nullif($3, '')::uuid and w.company_id = $1
+      where p.id = $2 and p.company_id = $1 and ($3 = '' or w.id is not null)
+     returning id`,
+    [companyId, input.data.product_id, input.data.warehouse_id, input.data.movement_type,
+      input.data.quantity, input.data.reference || null, input.data.notes || null, userId],
+  );
+  revalidatePath("/dashboard/inventory");
+  redirect("/dashboard/inventory?saved=1");
+}
