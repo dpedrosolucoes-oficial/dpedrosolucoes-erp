@@ -1,24 +1,27 @@
 # D.PEDRO SOLUÇÕES — ERP
 
-Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, com foco inicial em Angola.
+Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, orientada inicialmente para Angola.
 
-> Estado: aplicação Next.js em preparação para publicação no Railway com PostgreSQL. A interface e vários módulos estão implementados, mas o ERP ainda exige configuração da infraestrutura, migrações, testes de integração e validação funcional antes de produção.
+> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 9 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
 
-## Tecnologias
+## Tecnologias e infraestrutura atual
 
 - Next.js 15, React 19 e TypeScript.
-- PostgreSQL (pacote pg), executado no servidor.
+- PostgreSQL através de `pg`.
 - Better Auth para autenticação e sessões.
+- Supabase PostgreSQL — projeto `dpedrosolucoes-erp`, região `eu-west-1`.
+- Cloudflare Workers — serviço `dpedrosolucoes-erp` (destino de execução em preparação).
 - Nodemailer/SMTP para recuperação de palavra-passe.
 - Tailwind CSS 4, Zod e GitHub Actions.
-- Railway como destino de alojamento da aplicação e do PostgreSQL.
+
+O repositório oficial é [dpedrosolucoes-oficial/dpedrosolucoes-erp](https://github.com/dpedrosolucoes-oficial/dpedrosolucoes-erp), branch `main`. Preservar a aplicação e os módulos existentes; não criar um segundo ERP.
 
 ## Desenvolvimento local
 
 1. Instale Node.js 22 e npm.
-2. Copie .env.example para .env.local.
-3. Preencha as variáveis locais com credenciais de desenvolvimento. Nunca coloque segredos no Git.
-4. Instale dependências e valide o código:
+2. Copie `.env.example` para `.env.local`.
+3. Configure apenas credenciais de desenvolvimento num ambiente local seguro.
+4. Execute:
 
 ```bash
 npm install
@@ -28,59 +31,48 @@ npm run build
 npm run dev
 ```
 
-## Publicação no Railway
+## Estado da base de dados
 
-Consulte o guia completo em [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md).
+O projeto Supabase contém atualmente 28 tabelas no schema `public`. As 28 têm RLS ativado. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
 
-Resumo:
-1. Criar um projeto Railway e ligar o serviço Web ao repositório GitHub dpedrosolucoes-oficial/dpedrosolucoes-erp, branch main.
-2. Adicionar um serviço PostgreSQL no mesmo projeto.
-3. No serviço Web, criar uma variável de referência DATABASE_URL para a variável DATABASE_URL do serviço PostgreSQL.
-4. Configurar BETTER_AUTH_SECRET, BETTER_AUTH_URL, NEXT_PUBLIC_SITE_URL, PUBLIC_CATALOG_COMPANY_ID e as variáveis SMTP.
-5. Usar npm run build como comando de build e npm start como comando de arranque, se a deteção automática não os definir.
-6. Gerar um domínio público para o serviço Web e atualizar as URLs de autenticação para esse domínio.
-7. Aplicar as migrações apenas depois de rever a ordem, confirmar a base de dados de destino e criar uma cópia de segurança.
+Migrações registadas no Supabase:
 
-O Railway disponibiliza DATABASE_URL no serviço PostgreSQL. Use uma variável de referência no serviço Web, em vez de copiar manualmente a password ou a string de ligação.
+- `001_business_schema`
+- `002_operational_modules`
+- `003_hr_billing_accounting`
+- `004_restrict_rls_auto_enable`
+- `005_billing_payments_and_accounting_plan`
+- `007_contact_messages`
+- `008_quotation_requests`
+- `009_public_quotation_tenant`
+- `010_hr_operational_extensions`
+
+A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
+
+## Publicação Cloudflare — pendente
+
+O Worker `dpedrosolucoes-erp` existe, mas a verificação de infraestrutura identificou ausência de bindings e de configuração Hyperdrive. O código atual ainda lê `process.env.DATABASE_URL`; antes de publicar no Workers, adaptar e testar o acesso PostgreSQL para o binding Hyperdrive e validar a compatibilidade do Next.js com o adaptador escolhido.
+
+Não executar deploy de um Worker genérico como se fosse a aplicação Next.js. A publicação só fica concluída depois de: compatibilidade validada, binding Hyperdrive ligado ao PostgreSQL, segredos configurados no ambiente Cloudflare, autenticação e migrações Better Auth preparadas, build/deploy concluído e testes reais de ponta a ponta.
 
 ## Variáveis privadas
 
-- DATABASE_URL: ligação PostgreSQL, apenas no servidor.
-- BETTER_AUTH_SECRET: segredo aleatório com pelo menos 32 caracteres.
-- BETTER_AUTH_URL: URL pública base usada pelo Better Auth.
-- NEXT_PUBLIC_SITE_URL: URL pública da aplicação.
-- PUBLIC_CATALOG_COMPANY_ID: UUID da empresa ERP que recebe pedidos do catálogo público.
-- SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM: serviço de e-mail para recuperação de palavra-passe.
+- `DATABASE_URL`: ligação PostgreSQL para desenvolvimento/ambientes Node compatíveis.
+- `BETTER_AUTH_SECRET`: segredo aleatório com pelo menos 32 caracteres.
+- `BETTER_AUTH_URL` e `NEXT_PUBLIC_SITE_URL`: URLs da aplicação.
+- `PUBLIC_CATALOG_COMPANY_ID`: UUID da empresa que recebe pedidos do catálogo público.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`: envio de e-mail.
 
-Nunca enviar .env.local, tokens, chaves privadas ou credenciais para o Git.
+Nunca colocar passwords, tokens, chaves ou ficheiros `.env` no GitHub ou nesta documentação. Em Cloudflare Workers, guardar segredos através das configurações de secrets e usar o binding Hyperdrive; não expor credenciais no navegador.
 
-## Migrações PostgreSQL
+## Segurança e limites funcionais
 
-As migrações estão atualmente em duas pastas por razões históricas. Não apagar nem renumerar ficheiros durante a mudança de alojamento.
+- Cada operação empresarial deve validar sessão, perfil, empresa (`company_id`) e função autorizada.
+- Não criar políticas RLS permissivas para desbloquear a aplicação.
+- Não criar a empresa/administrador inicial sem identificar de forma segura o utilizador proprietário.
+- Documentos de faturação internos não são, por si só, documentos fiscais certificados em Angola.
+- Processamento salarial, retenções e obrigações fiscais exigem validação profissional e legal local.
 
-1. Executar primeiro o esquema Better Auth com npm run auth:migrate, apontando para a base de dados correta.
-2. Aplicar, por ordem, os ficheiros de db/migrations/:
-   - 001_business_schema.sql
-   - 002_operational_modules.sql
-   - 003_hr_billing_accounting.sql
-   - 004_billing_payments_and_accounting_plan.sql
-   - 005_hr_payroll_attendance.sql
-   - 006_contact_messages.sql
-3. Aplicar depois os ficheiros de database/migrations/:
-   - 004_quotation_requests.sql
-   - 005_public_quotation_tenant.sql
+## Módulos existentes no código
 
-A migração de pedidos públicos depende de public.companies, criada pela primeira migração empresarial. Antes de aplicar em qualquer base de dados, rever o estado real das tabelas, confirmar que os ficheiros ainda não foram aplicados e fazer backup. Não configurar estas migrações como comando automático de pré-deploy enquanto não existir um mecanismo de controlo de versões e idempotência validado.
-
-## Segurança e estado funcional
-
-- A ligação à base de dados nunca usa prefixo NEXT_PUBLIC_.
-- O dashboard e as páginas dos módulos validam a sessão no servidor.
-- O registo não concede automaticamente associação à empresa nem privilégios administrativos.
-- Os registos operacionais usam company_id; as operações devem continuar sujeitas a testes de integração.
-- Módulos existentes: clientes, fornecedores, produtos, inventário, vendas e cotações, encomendas e receção de compras, finanças, relatórios, Recursos Humanos, faturação interna e contabilidade.
-- A emissão fiscal certificada, retenções legais e regras de processamento salarial exigem integração e validação profissional local.
-
-## Idiomas
-
-Português (padrão), inglês e francês. As traduções iniciais estão em src/lib/i18n.ts.
+Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, finanças, relatórios, Recursos Humanos, faturação interna e contabilidade. A presença de uma página ou tabela não equivale a validação funcional completa.
