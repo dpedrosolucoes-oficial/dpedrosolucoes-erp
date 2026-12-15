@@ -4,7 +4,15 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return NextResponse.next({ request });
+
+  // Sem configuração Supabase, não existe sessão verificável: a página protegida
+  // continua a validar a sessão no servidor e falha de forma fechada.
+  if (!url || !key) {
+    if (request.nextUrl.pathname.startsWith("/dashboard")) {
+      return NextResponse.redirect(new URL("/login?error=configuration", request.url));
+    }
+    return NextResponse.next({ request });
+  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
@@ -18,8 +26,18 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Atualiza a sessão; a autorização de cada rota será adicionada com os perfis e papéis.
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (request.nextUrl.pathname.startsWith("/dashboard") && !user) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = "/login";
+    destination.searchParams.set("next", request.nextUrl.pathname);
+    return NextResponse.redirect(destination);
+  }
+
+  if (user && ["/login", "/register"].includes(request.nextUrl.pathname)) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
   return response;
 }
 
