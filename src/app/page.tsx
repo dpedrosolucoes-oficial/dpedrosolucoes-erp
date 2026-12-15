@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VideosPublicos } from "./publicidade/videos-publicos";
 
 const services = [
   { number: "01", title: "Soluções empresariais", description: "Tecnologia e serviços para apoiar a organização, o controlo e o crescimento das empresas." },
@@ -32,6 +33,7 @@ export default function HomePage() {
             <a href="#servicos" className="transition hover:text-orange-600">Serviços</a>
             <a href="#plataforma" className="transition hover:text-orange-600">Plataforma ERP</a>
             <Link href="/catalogo" className="transition hover:text-orange-600">Catálogo</Link>
+            <a href="#publicidade" className="transition hover:text-orange-600">Vídeos</a>
             <Link href="/contactos" className="transition hover:text-orange-600">Contactos</Link>
           </nav>
           <Link href="/login" className="rounded-lg bg-[#12243a] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#234464] sm:text-sm">
@@ -108,6 +110,8 @@ export default function HomePage() {
           {modules.map(([title, description], index) => <article key={title} className="flex gap-4 rounded-xl border border-slate-200 bg-white p-5"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#edf3f8] text-xs font-black text-[#1b527c]">{String(index + 1).padStart(2, "0")}</span><div><h3 className="text-sm font-bold text-[#12243a]">{title}</h3><p className="mt-1.5 text-xs leading-6 text-slate-500">{description}</p></div></article>)}
         </div>
       </section>
+
+      <VideosPublicos />
 
       <section className="bg-[#12243a] text-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-12 sm:flex-row sm:items-center sm:justify-between sm:py-14">
