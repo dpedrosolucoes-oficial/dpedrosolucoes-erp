@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
-import { createCustomer, createProduct, createSupplier, createPurchaseOrder, receivePurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount, createLeaveRequest, reviewLeaveRequest, savePayrollItem, approvePayrollRun, payPayrollRun, updateQuoteStatus, convertQuoteToSalesOrder } from "./actions";
+import { createCustomer, createProduct, createSupplier, createPurchaseOrder, receivePurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount, createLeaveRequest, reviewLeaveRequest, savePayrollItem, approvePayrollRun, payPayrollRun, updateQuoteStatus, convertQuoteToSalesOrder, saveAttendanceRecord } from "./actions";
 import { InventoryPanel } from "./inventory-panel";
 import { SalesPanel } from "./sales-panel";
 import { PurchasesPanel } from "./purchases-panel";
@@ -127,15 +127,18 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   let employees: { id: string; employee_number: string; full_name: string; email: string | null; job_title: string | null; department: string | null; employment_status: string; base_salary: string | number; hire_date: string | Date | null }[] = [];
   let leaveRequests: {id:string;employee_name:string;leave_type:string;start_date:string|Date;end_date:string|Date;reason:string|null;status:string}[] = [];
   let payrollRuns: {id:string;period_month:string|Date;status:string;employee_count:number|string;total:string|number}[] = [];
+  let attendanceRecords: {id:string;employee_name:string;attendance_date:string|Date;status:string;check_in:string|Date|null;check_out:string|Date|null;notes:string|null}[] = [];
   if (profile.company_id && module === "employees") {
-    const [employeeResult,leaveResult,payrollResult] = await Promise.all([
+    const [employeeResult,leaveResult,payrollResult,attendanceResult] = await Promise.all([
       db.query("select id, employee_number, full_name, email, job_title, department, employment_status, base_salary, hire_date from public.employees where company_id = $1 order by created_at desc limit 200", [profile.company_id]),
       db.query("select l.id,e.full_name as employee_name,l.leave_type,l.start_date,l.end_date,l.reason,l.status from public.employee_leave_requests l join public.employees e on e.id=l.employee_id and e.company_id=l.company_id where l.company_id=$1 order by l.created_at desc limit 100",[profile.company_id]),
       db.query("select r.id,r.period_month,r.status,count(i.id)::int as employee_count,coalesce(sum(i.net_pay),0) as total from public.payroll_runs r left join public.payroll_items i on i.company_id=r.company_id and i.payroll_run_id=r.id where r.company_id=$1 group by r.id order by r.period_month desc limit 24",[profile.company_id]),
+      db.query("select a.id,e.full_name as employee_name,a.attendance_date,a.status,a.check_in,a.check_out,a.notes from public.attendance_records a join public.employees e on e.id=a.employee_id and e.company_id=a.company_id where a.company_id=$1 order by a.attendance_date desc,a.created_at desc limit 100",[profile.company_id]),
     ]);
     employees = employeeResult.rows as typeof employees;
     leaveRequests = leaveResult.rows as typeof leaveRequests;
     payrollRuns = payrollResult.rows as typeof payrollRuns;
+    attendanceRecords = attendanceResult.rows as typeof attendanceRecords;
   }
   const invoicingCanWrite = ["owner", "admin", "manager", "sales"].includes(profile.role);
   let invoiceCustomers: { id: string; name: string }[] = [];
@@ -214,7 +217,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
         ) : module === "employees" ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Colaborador registado com sucesso.</p>}
-            <EmployeesPanel employees={employees} leaves={leaveRequests} payrollRuns={payrollRuns} canWrite={employeesCanWrite} canPayroll={payrollCanWrite} canPay={payrollCanPay} action={createEmployee} updateAction={updateEmployeeStatus} leaveAction={createLeaveRequest} reviewLeaveAction={reviewLeaveRequest} payrollAction={savePayrollItem} approvePayrollAction={approvePayrollRun} payPayrollAction={payPayrollRun} />
+            <EmployeesPanel employees={employees} leaves={leaveRequests} payrollRuns={payrollRuns} canWrite={employeesCanWrite} canPayroll={payrollCanWrite} canPay={payrollCanPay} action={createEmployee} updateAction={updateEmployeeStatus} leaveAction={createLeaveRequest} reviewLeaveAction={reviewLeaveRequest} payrollAction={savePayrollItem} approvePayrollAction={approvePayrollRun} payPayrollAction={payPayrollRun} attendance={attendanceRecords} attendanceAction={saveAttendanceRecord} />
           </>
         ) : module === "invoicing" ? (
           <>
