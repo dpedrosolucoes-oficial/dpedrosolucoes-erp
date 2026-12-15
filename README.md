@@ -2,7 +2,7 @@
 
 Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, com foco inicial em Angola.
 
-> Estado: fundação técnica em migração para Neon + Better Auth. Ainda não é um ERP pronto para produção.
+> Estado: fundação técnica em migração para Neon + Better Auth. A interface inicial dos módulos está criada; o ERP ainda não está pronto para produção.
 
 ## Tecnologias
 
@@ -27,7 +27,9 @@ npm install
 npx auth@latest migrate
 ```
 
-8. Depois de as tabelas Better Auth existirem, aplique `db/migrations/001_business_schema.sql` no SQL Editor do Neon.
+8. Depois de as tabelas Better Auth existirem, aplique no SQL Editor do Neon, pela ordem:
+   - `db/migrations/001_business_schema.sql`
+   - `db/migrations/002_operational_modules.sql`
 9. Execute `npm run dev`.
 
 ## Variáveis privadas
@@ -42,16 +44,18 @@ npx auth@latest migrate
 
 - Nunca enviar `.env.local`, tokens, chaves privadas ou dados reais para o Git.
 - A ligação à base de dados nunca usa prefixo `NEXT_PUBLIC_`.
-- O dashboard valida a sessão no servidor.
+- O dashboard e as páginas dos módulos validam a sessão no servidor.
 - O registo não concede automaticamente associação à empresa nem privilégios administrativos.
-- Os dados empresariais são separados por `company_id`; antes de lançar CRUDs, cada operação tem de validar no servidor a empresa e o papel do utilizador.
-- Esta fundação ainda não implementa políticas completas de autorização multiempresa, SMTP, onboarding, nem os módulos operacionais do ERP.
+- Os registos operacionais usam `company_id`; as relações entre documentos, clientes, fornecedores e produtos são limitadas à mesma empresa por chaves compostas.
+- As operações de escrita permanecem desativadas até serem concluídas as validações de autorização por empresa e papel.
+- A interface contém os módulos de clientes, fornecedores, produtos, inventário, vendas, compras, finanças e relatórios.
 
 ## Migrações
 
-- Better Auth: `npx auth@latest migrate`.
-- Tabelas empresariais: `db/migrations/001_business_schema.sql`.
+1. Better Auth: `npx auth@latest migrate`.
+2. Estrutura empresarial: `db/migrations/001_business_schema.sql`.
+3. Módulos operacionais: `db/migrations/002_operational_modules.sql`.
 
 ## Idiomas
 
-Português (padrão), inglês e francês. A estrutura inicial está em `src/lib/i18n.ts`.
+Português (padrão), inglês e francês. As traduções iniciais estão em `src/lib/i18n.ts`.
