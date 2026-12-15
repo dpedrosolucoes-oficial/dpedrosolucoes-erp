@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
-import { createCustomer, createProduct, createSupplier, createPurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount } from "./actions";
+import { createCustomer, createProduct, createSupplier, createPurchaseOrder, receivePurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount } from "./actions";
 import { InventoryPanel } from "./inventory-panel";
 import { SalesPanel } from "./sales-panel";
 import { PurchasesPanel } from "./purchases-panel";
@@ -91,16 +91,19 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   const purchasingCanWrite = ["owner", "admin", "manager"].includes(profile.role);
   let purchaseSuppliers: { id: string; name: string }[] = [];
   let purchaseProducts: { id: string; name: string; sku: string | null; cost_price: string | number }[] = [];
-  let purchaseOrders: { id: string; order_number: string; supplier_name: string | null; status: string; total: string | number; currency: string; order_date: string | Date; expected_date: string | Date | null }[] = [];
+  let purchaseOrders: { id: string; order_number: string; supplier_name: string | null; status: string; total: string | number; currency: string; order_date: string | Date; expected_date: string | Date | null; product_name: string; quantity: string | number; received_quantity: string | number }[] = [];
+  let purchaseWarehouses: { id: string; name: string }[] = [];
   if (profile.company_id && module === "purchases") {
-    const [supplierResult, productResult, orderResult] = await Promise.all([
+    const [supplierResult, productResult, orderResult, warehouseResult] = await Promise.all([
       db.query("select id, name from public.suppliers where company_id = $1 order by name limit 500", [profile.company_id]),
       db.query("select id, name, sku, cost_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
-      db.query("select po.id, po.order_number, po.status, po.total, po.currency, po.order_date, po.expected_date, s.name as supplier_name from public.purchase_orders po left join public.suppliers s on s.id = po.supplier_id and s.company_id = po.company_id where po.company_id = $1 order by po.created_at desc limit 100", [profile.company_id]),
+      db.query("select po.id, po.order_number, po.status, po.total, po.currency, po.order_date, po.expected_date, s.name as supplier_name, p.name as product_name, poi.quantity, poi.received_quantity from public.purchase_orders po left join public.suppliers s on s.id = po.supplier_id and s.company_id = po.company_id join public.purchase_order_items poi on poi.company_id=po.company_id and poi.purchase_order_id=po.id left join public.products p on p.id=poi.product_id and p.company_id=po.company_id where po.company_id = $1 order by po.created_at desc limit 100", [profile.company_id]),
+      db.query("select id,name from public.warehouses where company_id=$1 order by name",[profile.company_id]),
     ]);
     purchaseSuppliers = supplierResult.rows as typeof purchaseSuppliers;
     purchaseProducts = productResult.rows as typeof purchaseProducts;
     purchaseOrders = orderResult.rows as typeof purchaseOrders;
+    purchaseWarehouses = warehouseResult.rows as typeof purchaseWarehouses;
   }
   const financeCanWrite = ["owner", "admin", "manager", "finance"].includes(profile.role);
   let financeTransactions: { id: string; transaction_type: string; category: string; description: string; amount: string | number; currency: string; payment_method: string | null; transaction_date: string | Date; status: string }[] = [];
@@ -181,7 +184,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
         ) : module === "purchases" ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Encomenda de compra registada com sucesso.</p>}
-            <PurchasesPanel suppliers={purchaseSuppliers} products={purchaseProducts} orders={purchaseOrders} canWrite={purchasingCanWrite} action={createPurchaseOrder} />
+            <PurchasesPanel suppliers={purchaseSuppliers} products={purchaseProducts} orders={purchaseOrders} warehouses={purchaseWarehouses} canWrite={purchasingCanWrite} action={createPurchaseOrder} receiveAction={receivePurchaseOrder} />
           </>
         ) : module === "finance" ? (
           <>
