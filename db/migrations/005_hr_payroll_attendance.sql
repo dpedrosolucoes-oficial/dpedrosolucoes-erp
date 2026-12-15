@@ -49,6 +49,7 @@ create table if not exists public.payroll_runs (
   paid_at timestamptz,
   created_at timestamptz not null default now(),
   constraint payroll_runs_company_period_key unique (company_id, period_month),
+  constraint payroll_runs_company_id_id_key unique (company_id, id),
   constraint payroll_runs_month_start_check check (extract(day from period_month) = 1)
 );
 
