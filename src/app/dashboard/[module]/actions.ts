@@ -746,3 +746,44 @@ export async function payPayrollRun(formData:FormData) {
   revalidatePath("/dashboard/accounting");
   redirect("/dashboard/employees?saved=1");
 }
+
+
+const quoteStatusSchema=z.object({quote_id:z.string().uuid(),status:z.enum(["sent","accepted","rejected"])});
+export async function updateQuoteStatus(formData:FormData) {
+  const input=quoteStatusSchema.safeParse({quote_id:formData.get("quote_id"),status:formData.get("status")});
+  if(!input.success) throw new Error("Estado de cotação inválido.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager","sales"]);
+  const result=await db.query("update public.quotes set status=$1 where id=$2 and company_id=$3 and status in ('draft','sent') returning id,quote_number",[input.data.status,input.data.quote_id,companyId]);
+  if(result.rowCount!==1) throw new Error("Cotação não encontrada ou já finalizada.");
+  await db.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'status_change','quote',$3,$4::jsonb)",[companyId,userId,input.data.quote_id,JSON.stringify({status:input.data.status,quote_number:result.rows[0].quote_number})]);
+  revalidatePath("/dashboard/sales");
+  revalidatePath("/dashboard/reports");
+  redirect("/dashboard/sales?saved=1");
+}
+
+const convertQuoteSchema=z.object({quote_id:z.string().uuid()});
+export async function convertQuoteToSalesOrder(formData:FormData) {
+  const input=convertQuoteSchema.safeParse({quote_id:formData.get("quote_id")});
+  if(!input.success) throw new Error("Cotação inválida.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager","sales"]);
+  const client=await db.connect();
+  try{
+    await client.query("begin");
+    const quoteResult=await client.query("select id,customer_id,quote_number,currency,subtotal,tax_total,total,notes,status from public.quotes where id=$1 and company_id=$2 for update",[input.data.quote_id,companyId]);
+    if(quoteResult.rowCount!==1||quoteResult.rows[0].status!=="accepted") throw new Error("Apenas cotações aceites podem ser convertidas.");
+    const q=quoteResult.rows[0];
+    const items=await client.query("select product_id,description,quantity,unit_price from public.quote_items where quote_id=$1",[q.id]);
+    if(items.rowCount===0) throw new Error("A cotação não contém artigos.");
+    const orderNumber="VEN-"+new Date().getFullYear()+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
+    const order=await client.query("insert into public.sales_orders (company_id,customer_id,order_number,status,currency,subtotal,tax_total,total,notes,created_by) values ($1,$2,$3,'confirmed',$4,$5,$6,$7,$8,$9) returning id",[companyId,q.customer_id,orderNumber,q.currency,q.subtotal,q.tax_total,q.total,q.notes,userId]);
+    for(const item of items.rows){
+      await client.query("insert into public.sales_order_items (company_id,sales_order_id,product_id,description,quantity,unit_price) values ($1,$2,$3,$4,$5,$6)",[companyId,order.rows[0].id,item.product_id,item.description,item.quantity,item.unit_price]);
+    }
+    await client.query("update public.quotes set status='converted' where id=$1 and company_id=$2",[q.id,companyId]);
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'convert','quote',$3,$4::jsonb)",[companyId,userId,q.id,JSON.stringify({quote_number:q.quote_number,sales_order_id:order.rows[0].id,order_number:orderNumber,total:q.total})]);
+    await client.query("commit");
+  }catch(error){await client.query("rollback");throw error;}finally{client.release();}
+  revalidatePath("/dashboard/sales");
+  revalidatePath("/dashboard/reports");
+  redirect("/dashboard/sales?saved=1");
+}
