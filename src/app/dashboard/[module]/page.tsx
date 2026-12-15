@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
-import { createCustomer, createProduct, createSupplier, createPurchaseOrder, receivePurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount, createLeaveRequest, reviewLeaveRequest, savePayrollItem, approvePayrollRun, payPayrollRun, updateQuoteStatus, convertQuoteToSalesOrder, saveAttendanceRecord } from "./actions";
+import { createCustomer, createProduct, createSupplier, createPurchaseOrder, receivePurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount, createLeaveRequest, reviewLeaveRequest, savePayrollItem, approvePayrollRun, payPayrollRun, updateQuoteStatus, convertQuoteToSalesOrder, saveAttendanceRecord, fulfillSalesOrder } from "./actions";
 import { InventoryPanel } from "./inventory-panel";
 import { SalesPanel } from "./sales-panel";
 import { PurchasesPanel } from "./purchases-panel";
@@ -65,19 +65,23 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   let salesProducts: { id: string; name: string; sku: string | null; sale_price: string | number }[] = [];
   let quotes: { id: string; quote_number: string; status: string; customer_name: string | null; total: string | number; currency: string; created_at: string | Date }[] = [];
   let salesOrders: {id:string;order_number:string;status:string;customer_name:string|null;total:string|number;currency:string;order_date:string|Date}[] = [];
+  let salesWarehouses: {id:string;name:string}[] = [];
   if (profile.company_id && module === "sales") {
-    const [customerResult, productResult, quoteResult, salesOrderResult] = await Promise.all([
+    const [customerResult, productResult, quoteResult, salesOrderResult, salesWarehouseResult] = await Promise.all([
       db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
       db.query("select id, name, sku, sale_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
       db.query("select q.id, q.quote_number, q.status, c.name as customer_name, q.total, q.currency, q.created_at from public.quotes q left join public.customers c on c.id = q.customer_id and c.company_id = q.company_id where q.company_id = $1 order by q.created_at desc limit 100", [profile.company_id]),
       db.query("select so.id,so.order_number,so.status,so.total,so.currency,so.order_date,c.name as customer_name from public.sales_orders so left join public.customers c on c.id=so.customer_id and c.company_id=so.company_id where so.company_id=$1 order by so.created_at desc limit 100",[profile.company_id]),
+      db.query("select id,name from public.warehouses where company_id=$1 order by name",[profile.company_id]),
     ]);
     salesCustomers = customerResult.rows as typeof salesCustomers;
     salesProducts = productResult.rows as typeof salesProducts;
     quotes = quoteResult.rows as typeof quotes;
     salesOrders = salesOrderResult.rows as typeof salesOrders;
+    salesWarehouses = salesWarehouseResult.rows as typeof salesWarehouses;
   }
   const inventoryCanWrite = ["owner", "admin", "manager", "warehouse"].includes(profile.role);
+  const salesFulfillCanWrite = inventoryCanWrite;
   let inventoryProducts: { id: string; name: string; sku: string | null }[] = [];
   let inventoryWarehouses: { id: string; name: string }[] = [];
   let inventoryBalances: { product_id: string; product_name: string; sku: string | null; warehouse_name: string | null; quantity: string | number }[] = [];
@@ -199,7 +203,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
             </section>
             <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-slate-900">Encomendas de venda</h2>
-              {salesOrders.length===0?<p className="mt-4 text-sm text-slate-500">Ainda não existem encomendas de venda.</p>:<div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">Número</th><th className="py-3 pr-4">Cliente</th><th className="py-3 pr-4">Estado</th><th className="py-3 pr-4">Data</th><th className="py-3 text-right">Total</th></tr></thead><tbody className="divide-y divide-slate-100">{salesOrders.map(order=><tr key={order.id}><td className="py-3 pr-4 font-medium">{order.order_number}</td><td className="py-3 pr-4">{order.customer_name||"Cliente removido"}</td><td className="py-3 pr-4 capitalize">{order.status==="confirmed"?"Confirmada":order.status}</td><td className="py-3 pr-4">{new Date(order.order_date).toLocaleDateString("pt-AO")}</td><td className="py-3 text-right font-semibold">{Number(order.total).toLocaleString("pt-AO",{minimumFractionDigits:2})} {order.currency}</td></tr>)}</tbody></table></div>}
+              {salesOrders.length===0?<p className="mt-4 text-sm text-slate-500">Ainda não existem encomendas de venda.</p>:<div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">Número</th><th className="py-3 pr-4">Cliente</th><th className="py-3 pr-4">Estado</th><th className="py-3 pr-4">Data</th><th className="py-3 text-right">Total</th><th className="py-3">Expedição</th></tr></thead><tbody className="divide-y divide-slate-100">{salesOrders.map(order=><tr key={order.id}><td className="py-3 pr-4 font-medium">{order.order_number}</td><td className="py-3 pr-4">{order.customer_name||"Cliente removido"}</td><td className="py-3 pr-4 capitalize">{order.status==="confirmed"?"Confirmada":order.status==="fulfilled"?"Expedida":order.status}</td><td className="py-3 pr-4">{new Date(order.order_date).toLocaleDateString("pt-AO")}</td><td className="py-3 text-right font-semibold">{Number(order.total).toLocaleString("pt-AO",{minimumFractionDigits:2})} {order.currency}</td><td className="py-3">{salesFulfillCanWrite&&["confirmed","processing"].includes(order.status)&&<form action={fulfillSalesOrder} className="grid gap-1"><input type="hidden" name="sales_order_id" value={order.id}/><select name="warehouse_id" className="rounded border border-slate-300 px-2 py-1 text-xs"><option value="">Todos os armazéns</option>{salesWarehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select><button className="rounded bg-emerald-700 px-2 py-1 text-xs text-white">Expedir e baixar stock</button></form>}</td></tr>)}</tbody></table></div>}
             </section>
           </>
         ) : module === "purchases" ? (
