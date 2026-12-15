@@ -1,55 +1,58 @@
 # Migrações PostgreSQL — D.PEDRO SOLUÇÕES ERP
 
-Estas migrações são independentes do fornecedor de alojamento. Podem ser aplicadas numa instância PostgreSQL compatível, incluindo PostgreSQL no Railway.
+As migrações são aplicadas na base PostgreSQL Supabase do projeto `dpedrosolucoes-erp`. O histórico do Supabase é a fonte de verdade para determinar o que já foi executado.
 
-## Pré-requisitos
+## Estado confirmado
 
-1. Confirmar que DATABASE_URL aponta para a base de dados de destino correta.
-2. Executar primeiro o esquema Better Auth com npm run auth:migrate.
-3. Fazer uma cópia de segurança antes de aplicar alterações numa base de dados com dados reais.
-4. Rever o estado atual do schema e confirmar quais migrações já foram executadas.
-5. Executar os ficheiros SQL com uma ferramenta PostgreSQL ligada à base de dados.
+O ledger Supabase consultado em 15-12-2026 contém estas 9 migrações:
 
-## Ordem de execução
+| Migração | Estado no Supabase |
+|---|---|
+| 001_business_schema | Aplicada |
+| 002_operational_modules | Aplicada |
+| 003_hr_billing_accounting | Aplicada |
+| 004_restrict_rls_auto_enable | Aplicada |
+| 005_billing_payments_and_accounting_plan | Aplicada |
+| 007_contact_messages | Aplicada |
+| 008_quotation_requests | Aplicada |
+| 009_public_quotation_tenant | Aplicada |
+| 010_hr_operational_extensions | Aplicada |
 
-Aplicar os ficheiros desta pasta pela ordem abaixo:
+A migração 006 não aparece no ledger. Não renumerar nem assumir que um ficheiro local foi aplicado apenas por existir no repositório. Confirmar sempre o ledger antes de qualquer alteração.
 
-| Ordem | Ficheiro | Conteúdo |
-|---|---|---|
-| 1 | 001_business_schema.sql | Empresas, perfis, clientes, fornecedores, produtos, armazéns, stock e cotações internas. |
-| 2 | 002_operational_modules.sql | Encomendas de venda e compra, movimentos financeiros e auditoria. |
-| 3 | 003_hr_billing_accounting.sql | Colaboradores, documentos de faturação, linhas e lançamentos contabilísticos. |
-| 4 | 004_billing_payments_and_accounting_plan.sql | Recebimentos parciais/totais e plano de contas por empresa. |
-| 5 | 005_hr_payroll_attendance.sql | Férias e ausências, assiduidade e processamento salarial interno. |
-| 6 | 006_contact_messages.sql | Mensagens recebidas pelo formulário público de contactos. |
+## Tabelas verificadas
 
-Depois destas migrações, aplicar as migrações adicionais de catálogo em database/migrations/, pela ordem 004_quotation_requests.sql e 005_public_quotation_tenant.sql. A segunda depende da tabela public.companies criada nesta pasta.
+O schema `public` contém 28 tabelas, incluindo empresas, perfis, clientes, fornecedores, produtos, armazéns, movimentos de stock, cotações, vendas, compras, finanças, auditoria, colaboradores, faturação interna, pagamentos, plano de contas, mensagens de contacto, pedidos de cotação, férias, assiduidade e processamento salarial.
 
-## Regras de segurança
+Na última verificação, todas as 28 tabelas tinham RLS ativado e estavam vazias. **Ainda não foram confirmadas políticas RLS por tabela.** Não disponibilizar acesso público nem criar políticas genéricas. Cada política deve isolar dados por empresa e validar a identidade/associação do utilizador.
 
-- Não colocar DATABASE_URL no GitHub, em ficheiros públicos ou no código do navegador.
-- Cada consulta operacional deve filtrar por company_id; cada ação deve validar sessão, perfil ativo e função autorizada.
-- Não executar migrações numa base de produção sem backup e validação prévia.
-- Não configurar migrações como comando automático de pré-deploy até existir controlo de versões das migrações e uma execução de teste comprovada.
-- A aplicação cria documentos de faturação internos. A marcação de estado como emitido não certifica documento fiscal nem substitui integração com solução fiscal legalmente aprovada.
+## Better Auth
 
-## Verificação depois da aplicação
+As tabelas de autenticação Better Auth ainda não foram confirmadas no schema `public`. A migração Better Auth depende de uma ligação PostgreSQL privada válida. Não executar `npm run auth:migrate` até confirmar a base de dados de destino e o ambiente de execução.
 
-Executar no SQL Editor ou cliente PostgreSQL:
+## Procedimento seguro para novas migrações
+
+1. Confirmar o projeto e a base de dados de destino.
+2. Consultar o ledger de migrações e o schema atual.
+3. Fazer backup antes de alterações com dados reais.
+4. Rever SQL, chaves estrangeiras, índices, RLS e isolamento por `company_id`.
+5. Aplicar uma migração de cada vez.
+6. Confirmar o resultado no catálogo PostgreSQL e no ledger.
+7. Registar no GitHub o ficheiro e a documentação correspondente.
+
+Não configurar migrações como comando automático de pré-deploy até existir um mecanismo de controlo de versões e uma execução de teste comprovada.
+
+## Verificação SQL
 
 ```sql
-select to_regclass('public.companies') as companies,
-       to_regclass('public.employees') as employees,
-       to_regclass('public.invoices') as invoices,
-       to_regclass('public.invoice_payments') as invoice_payments,
-       to_regclass('public.accounting_entries') as accounting_entries,
-       to_regclass('public.accounting_accounts') as accounting_accounts,
-       to_regclass('public.employee_leave_requests') as employee_leave_requests,
-       to_regclass('public.attendance_records') as attendance_records,
-       to_regclass('public.payroll_runs') as payroll_runs,
-       to_regclass('public.payroll_items') as payroll_items,
-       to_regclass('public.contact_messages') as contact_messages,
-       to_regclass('public.quotation_requests') as quotation_requests;
+select schemaname, tablename, rowsecurity
+from pg_tables
+where schemaname = 'public'
+order by tablename;
+
+select *
+from supabase_migrations.schema_migrations
+order by version;
 ```
 
-Todas as colunas devem devolver o nome da respetiva tabela, e não NULL. Esta verificação deve ser adaptada se o ambiente ainda não tiver recebido todas as migrações.
+Não partilhar `DATABASE_URL`, passwords, tokens ou outros segredos em commits, issues ou mensagens.
