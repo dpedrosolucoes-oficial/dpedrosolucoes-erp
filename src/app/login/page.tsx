@@ -27,7 +27,6 @@ export default function LoginPage() {
         <Link href="/" className="text-sm font-semibold text-blue-700">D.PEDRO SOLUÇÕES · ERP</Link>
         <h1 className="mt-6 text-2xl font-bold text-slate-900">Iniciar sessão</h1>
         <p className="mt-2 text-sm text-slate-500">Aceda à sua área de gestão empresarial.</p>
-        {params.get("success") && <p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">Operação concluída. Já pode iniciar sessão.</p>}
         {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <form onSubmit={submit} className="mt-6 space-y-4">
           <label className="block text-sm font-medium text-slate-700">E-mail
