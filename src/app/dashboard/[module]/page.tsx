@@ -4,12 +4,15 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
-import { createCustomer, createProduct, createSupplier, createPurchaseOrder, createFinanceTransaction } from "./actions";
+import { createCustomer, createProduct, createSupplier, createPurchaseOrder, createFinanceTransaction, createEmployee, createInvoice, createAccountingEntry } from "./actions";
 import { InventoryPanel } from "./inventory-panel";
 import { SalesPanel } from "./sales-panel";
 import { PurchasesPanel } from "./purchases-panel";
 import { FinancePanel } from "./finance-panel";
 import { ReportsPanel } from "./reports-panel";
+import { EmployeesPanel } from "./employees-panel";
+import { InvoicingPanel } from "./invoicing-panel";
+import { AccountingPanel } from "./accounting-panel";
 
 const modules = {
   customers: { title: "Clientes", description: "Registo e acompanhamento da carteira de clientes.", icon: "👥" },
@@ -110,6 +113,34 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
     financeTransactions = transactionResult.rows as typeof financeTransactions;
     financeSummary = { income: Number(summaryResult.rows[0]?.income ?? 0), expense: Number(summaryResult.rows[0]?.expense ?? 0) };
   }
+
+  const employeesCanWrite = ["owner", "admin", "manager"].includes(profile.role);
+  let employees: { id: string; employee_number: string; full_name: string; email: string | null; job_title: string | null; department: string | null; employment_status: string; base_salary: string | number; hire_date: string | Date | null }[] = [];
+  if (profile.company_id && module === "employees") {
+    const result = await db.query("select id, employee_number, full_name, email, job_title, department, employment_status, base_salary, hire_date from public.employees where company_id = $1 order by created_at desc limit 200", [profile.company_id]);
+    employees = result.rows as typeof employees;
+  }
+  const invoicingCanWrite = ["owner", "admin", "manager", "sales"].includes(profile.role);
+  let invoiceCustomers: { id: string; name: string }[] = [];
+  let invoiceProducts: { id: string; name: string; sku: string | null; sale_price: string | number }[] = [];
+  let invoices: { id: string; invoice_number: string; customer_name: string | null; status: string; total: string | number; currency: string; issue_date: string | Date; due_date: string | Date | null }[] = [];
+  if (profile.company_id && module === "invoicing") {
+    const [customerResult, productResult, invoiceResult] = await Promise.all([
+      db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
+      db.query("select id, name, sku, sale_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select i.id, i.invoice_number, i.status, i.total, i.currency, i.issue_date, i.due_date, c.name as customer_name from public.invoices i left join public.customers c on c.id = i.customer_id and c.company_id = i.company_id where i.company_id = $1 order by i.created_at desc limit 100", [profile.company_id]),
+    ]);
+    invoiceCustomers = customerResult.rows as typeof invoiceCustomers;
+    invoiceProducts = productResult.rows as typeof invoiceProducts;
+    invoices = invoiceResult.rows as typeof invoices;
+  }
+  const accountingCanWrite = ["owner", "admin", "manager", "finance"].includes(profile.role);
+  let accountingEntries: { id: string; entry_number: string; entry_date: string | Date; description: string; debit_account: string; credit_account: string; amount: string | number; status: string }[] = [];
+  if (profile.company_id && module === "accounting") {
+    const result = await db.query("select id, entry_number, entry_date, description, debit_account, credit_account, amount, status from public.accounting_entries where company_id = $1 order by entry_date desc, created_at desc limit 200", [profile.company_id]);
+    accountingEntries = result.rows as typeof accountingEntries;
+  }
+
   const canWrite = ["owner", "admin", "manager"].includes(profile.role) || (["customers", "products"].includes(module) && profile.role === "sales");
   return (
     <main className="min-h-screen bg-slate-50 p-5 md:p-10">
@@ -154,6 +185,21 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
           </>
         ) : module === "reports" ? (
           <ReportsPanel companyId={profile.company_id} />
+        ) : module === "employees" ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Colaborador registado com sucesso.</p>}
+            <EmployeesPanel employees={employees} canWrite={employeesCanWrite} action={createEmployee} />
+          </>
+        ) : module === "invoicing" ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Rascunho de faturação criado com sucesso.</p>}
+            <InvoicingPanel customers={invoiceCustomers} products={invoiceProducts} invoices={invoices} canWrite={invoicingCanWrite} action={createInvoice} />
+          </>
+        ) : module === "accounting" ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Lançamento contabilístico registado com sucesso.</p>}
+            <AccountingPanel entries={accountingEntries} canWrite={accountingCanWrite} action={createAccountingEntry} />
+          </>
         ) : operational ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Registo criado com sucesso.</p>}
