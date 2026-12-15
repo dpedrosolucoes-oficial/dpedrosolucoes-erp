@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
 import { createCustomer, createProduct, createSupplier, createPurchaseOrder, receivePurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount, createLeaveRequest, reviewLeaveRequest, savePayrollItem, approvePayrollRun, payPayrollRun, updateQuoteStatus, convertQuoteToSalesOrder, saveAttendanceRecord, fulfillSalesOrder } from "./actions";
+import { updatePublicQuotationRequestStatus } from "./actions";
 import { InventoryPanel } from "./inventory-panel";
 import { SalesPanel } from "./sales-panel";
 import { PurchasesPanel } from "./purchases-panel";
@@ -66,19 +67,22 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   let quotes: { id: string; quote_number: string; status: string; customer_name: string | null; total: string | number; currency: string; created_at: string | Date }[] = [];
   let salesOrders: {id:string;order_number:string;status:string;customer_name:string|null;total:string|number;currency:string;order_date:string|Date}[] = [];
   let salesWarehouses: {id:string;name:string}[] = [];
+  let publicQuotationRequests: { id: string; reference: string; contact_name: string; company_name: string; tax_number: string | null; email: string; phone: string; notes: string | null; status: string; created_at: string | Date; items: { product_name: string; product_code: string; quantity: number }[] }[] = [];
   if (profile.company_id && module === "sales") {
-    const [customerResult, productResult, quoteResult, salesOrderResult, salesWarehouseResult] = await Promise.all([
+    const [customerResult, productResult, quoteResult, salesOrderResult, salesWarehouseResult, publicRequestResult] = await Promise.all([
       db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
       db.query("select id, name, sku, sale_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
       db.query("select q.id, q.quote_number, q.status, c.name as customer_name, q.total, q.currency, q.created_at from public.quotes q left join public.customers c on c.id = q.customer_id and c.company_id = q.company_id where q.company_id = $1 order by q.created_at desc limit 100", [profile.company_id]),
       db.query("select so.id,so.order_number,so.status,so.total,so.currency,so.order_date,c.name as customer_name from public.sales_orders so left join public.customers c on c.id=so.customer_id and c.company_id=so.company_id where so.company_id=$1 order by so.created_at desc limit 100",[profile.company_id]),
       db.query("select id,name from public.warehouses where company_id=$1 order by name",[profile.company_id]),
+      db.query("select r.id, r.reference, r.contact_name, r.company_name, r.tax_number, r.email, r.phone, r.notes, r.status, r.created_at, coalesce(json_agg(json_build_object('product_name', i.product_name, 'product_code', i.product_code, 'quantity', i.quantity) order by i.created_at) filter (where i.id is not null), '[]'::json) as items from public.quotation_requests r left join public.quotation_request_items i on i.quotation_id = r.id where r.company_id = $1 group by r.id order by r.created_at desc limit 100", [profile.company_id]),
     ]);
     salesCustomers = customerResult.rows as typeof salesCustomers;
     salesProducts = productResult.rows as typeof salesProducts;
     quotes = quoteResult.rows as typeof quotes;
     salesOrders = salesOrderResult.rows as typeof salesOrders;
     salesWarehouses = salesWarehouseResult.rows as typeof salesWarehouses;
+    publicQuotationRequests = publicRequestResult.rows as typeof publicQuotationRequests;
   }
   const inventoryCanWrite = ["owner", "admin", "manager", "warehouse"].includes(profile.role);
   const salesFulfillCanWrite = inventoryCanWrite;
@@ -197,6 +201,29 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Cotação guardada com sucesso.</p>}
             <SalesPanel customers={salesCustomers} products={salesProducts} canWrite={salesCanWrite} />
+
+            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><h2 className="text-lg font-semibold text-slate-900">Pedidos recebidos pelo catálogo</h2><p className="mt-1 text-sm text-slate-500">Pedidos públicos associados exclusivamente à empresa desta sessão.</p></div>
+                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">{publicQuotationRequests.length} pedidos</span>
+              </div>
+              {publicQuotationRequests.length === 0 ? <p className="mt-4 text-sm text-slate-500">Ainda não existem pedidos públicos associados a esta empresa.</p> : (
+                <div className="mt-4 space-y-4">
+                  {publicQuotationRequests.map((request) => (
+                    <article key={request.id} className="rounded-xl border border-slate-200 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div><p className="font-semibold text-slate-900">{request.reference} · {request.company_name}</p><p className="mt-1 text-sm text-slate-600">{request.contact_name} · {request.email} · {request.phone}</p><p className="text-xs text-slate-500">NIF: {request.tax_number || "Não indicado"} · {new Date(request.created_at).toLocaleString("pt-AO")}</p></div>
+                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize">{({pending:"Pendente",reviewing:"Em análise",quoted:"Cotado",accepted:"Aceite",rejected:"Recusado",cancelled:"Cancelado"} as Record<string,string>)[request.status] || request.status}</span>
+                      </div>
+                      <ul className="mt-3 grid gap-1 text-sm text-slate-700 sm:grid-cols-2">{request.items.map((item,index)=><li key={index}>• {item.product_name} ({item.product_code}) — {item.quantity} un.</li>)}</ul>
+                      {request.notes && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Observações: {request.notes}</p>}
+                      {salesCanWrite && ["pending","reviewing","quoted"].includes(request.status) && <form action={updatePublicQuotationRequestStatus} className="mt-3 flex flex-wrap items-center gap-2"><input type="hidden" name="request_id" value={request.id}/><label className="text-xs font-medium text-slate-600" htmlFor={`status-${request.id}`}>Atualizar estado</label><select id={`status-${request.id}`} name="status" defaultValue={request.status === "pending" ? "reviewing" : request.status === "reviewing" ? "quoted" : "accepted"} className="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="reviewing">Em análise</option><option value="quoted">Cotado</option><option value="accepted">Aceite</option><option value="rejected">Recusado</option><option value="cancelled">Cancelado</option></select><button className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Guardar estado</button></form>}
+                    </article>
+                  ))}
+                </div>
+              )}
+              <p className="mt-4 text-xs text-slate-500">Um pedido de cotação não é convertido automaticamente em encomenda ou fatura. A equipa comercial deve validar os artigos, preços e condições antes de criar uma cotação formal.</p>
+            </section>
             <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-slate-900">Histórico de cotações</h2>
               {quotes.length === 0 ? <p className="mt-4 text-sm text-slate-500">Ainda não existem cotações nesta empresa.</p> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">N.º</th><th className="py-3 pr-4">Cliente</th><th className="py-3 pr-4">Estado</th><th className="py-3 pr-4">Data</th><th className="py-3 text-right">Total</th></tr></thead><tbody className="divide-y divide-slate-100">{quotes.map((quote) => <tr key={quote.id}><td className="py-3 pr-4 font-medium text-slate-900">{quote.quote_number}</td><td className="py-3 pr-4">{quote.customer_name || "Cliente removido"}</td><td className="py-3 pr-4"><span className="capitalize">{quote.status === "draft" ? "Rascunho" : quote.status}</span>{salesCanWrite && ["draft","sent"].includes(quote.status) && <form action={updateQuoteStatus} className="mt-2 flex flex-wrap gap-1"><input type="hidden" name="quote_id" value={quote.id}/>{quote.status==="draft"&&<button name="status" value="sent" className="rounded border px-2 py-1 text-xs">Marcar enviada</button>}<button name="status" value="accepted" className="rounded border border-emerald-300 px-2 py-1 text-xs text-emerald-800">Aceitar</button><button name="status" value="rejected" className="rounded border border-rose-300 px-2 py-1 text-xs text-rose-800">Rejeitar</button></form>}{salesCanWrite && quote.status==="accepted" && <form action={convertQuoteToSalesOrder} className="mt-2"><input type="hidden" name="quote_id" value={quote.id}/><button className="rounded bg-blue-700 px-2 py-1 text-xs text-white">Converter em encomenda</button></form>}</td><td className="py-3 pr-4">{new Date(quote.created_at).toLocaleDateString("pt-AO")}</td><td className="py-3 text-right font-semibold">{Number(quote.total).toLocaleString("pt-AO", { minimumFractionDigits: 2 })} {quote.currency}</td></tr>)}</tbody></table></div>}
