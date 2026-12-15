@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 type Supplier = { id: string; name: string };
 type Product = { id: string; name: string; sku: string | null; cost_price: string | number };
 type Order = { id: string; order_number: string; supplier_name: string | null; status: string; total: string | number; currency: string; order_date: string | Date; expected_date: string | Date | null };
