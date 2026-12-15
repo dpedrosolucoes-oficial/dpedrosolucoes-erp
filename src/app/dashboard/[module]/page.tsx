@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
 import { createCustomer, createProduct, createSupplier } from "./actions";
 import { InventoryPanel } from "./inventory-panel";
+import { SalesPanel } from "./sales-panel";
 
 const modules = {
   customers: { title: "Clientes", description: "Registo e acompanhamento da carteira de clientes.", icon: "👥" },
@@ -50,6 +51,20 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   }
 
   const operational = ["customers", "suppliers", "products"].includes(module);
+  const salesCanWrite = ["owner", "admin", "manager", "sales"].includes(profile.role);
+  let salesCustomers: { id: string; name: string }[] = [];
+  let salesProducts: { id: string; name: string; sku: string | null; sale_price: string | number }[] = [];
+  let quotes: { id: string; quote_number: string; status: string; customer_name: string | null; total: string | number; currency: string; created_at: string | Date }[] = [];
+  if (profile.company_id && module === "sales") {
+    const [customerResult, productResult, quoteResult] = await Promise.all([
+      db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
+      db.query("select id, name, sku, sale_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select q.id, q.quote_number, q.status, c.name as customer_name, q.total, q.currency, q.created_at from public.quotes q left join public.customers c on c.id = q.customer_id and c.company_id = q.company_id where q.company_id = $1 order by q.created_at desc limit 100", [profile.company_id]),
+    ]);
+    salesCustomers = customerResult.rows as typeof salesCustomers;
+    salesProducts = productResult.rows as typeof salesProducts;
+    quotes = quoteResult.rows as typeof quotes;
+  }
   const inventoryCanWrite = ["owner", "admin", "manager", "warehouse"].includes(profile.role);
   let inventoryProducts: { id: string; name: string; sku: string | null }[] = [];
   let inventoryWarehouses: { id: string; name: string }[] = [];
@@ -86,6 +101,15 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Operação de inventário guardada com sucesso.</p>}
             <InventoryPanel products={inventoryProducts} warehouses={inventoryWarehouses} balances={inventoryBalances} canWrite={inventoryCanWrite} />
+          </>
+        ) : module === "sales" ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Cotação guardada com sucesso.</p>}
+            <SalesPanel customers={salesCustomers} products={salesProducts} canWrite={salesCanWrite} />
+            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-slate-900">Histórico de cotações</h2>
+              {quotes.length === 0 ? <p className="mt-4 text-sm text-slate-500">Ainda não existem cotações nesta empresa.</p> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">N.º</th><th className="py-3 pr-4">Cliente</th><th className="py-3 pr-4">Estado</th><th className="py-3 pr-4">Data</th><th className="py-3 text-right">Total</th></tr></thead><tbody className="divide-y divide-slate-100">{quotes.map((quote) => <tr key={quote.id}><td className="py-3 pr-4 font-medium text-slate-900">{quote.quote_number}</td><td className="py-3 pr-4">{quote.customer_name || "Cliente removido"}</td><td className="py-3 pr-4 capitalize">{quote.status === "draft" ? "Rascunho" : quote.status}</td><td className="py-3 pr-4">{new Date(quote.created_at).toLocaleDateString("pt-AO")}</td><td className="py-3 text-right font-semibold">{Number(quote.total).toLocaleString("pt-AO", { minimumFractionDigits: 2 })} {quote.currency}</td></tr>)}</tbody></table></div>}
+            </section>
           </>
         ) : operational ? (
           <>
