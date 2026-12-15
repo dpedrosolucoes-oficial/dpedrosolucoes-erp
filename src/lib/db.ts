@@ -6,7 +6,6 @@ if (!connectionString && process.env.NODE_ENV === "production") {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var erpPostgresPool: Pool | undefined;
 }
 
