@@ -850,3 +850,30 @@ export async function fulfillSalesOrder(formData:FormData) {
   revalidatePath("/dashboard/reports");
   redirect("/dashboard/sales?saved=1");
 }
+
+const publicQuotationStatusSchema = z.object({
+  request_id: z.string().uuid(),
+  status: z.enum(["reviewing", "quoted", "accepted", "rejected", "cancelled"]),
+});
+
+export async function updatePublicQuotationRequestStatus(formData: FormData) {
+  const input = publicQuotationStatusSchema.safeParse({
+    request_id: formData.get("request_id"),
+    status: formData.get("status"),
+  });
+  if (!input.success) throw new Error("Estado do pedido de cotação inválido.");
+
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "sales"]);
+  const result = await db.query(
+    "update public.quotation_requests set status = $1, updated_at = now() where id = $2 and company_id = $3 and status in ('pending','reviewing','quoted') returning id, reference",
+    [input.data.status, input.data.request_id, companyId],
+  );
+  if (result.rowCount !== 1) throw new Error("Pedido não encontrado nesta empresa ou já finalizado.");
+
+  await db.query(
+    "insert into public.audit_logs (company_id, actor_user_id, action, entity_type, entity_id, metadata) values ($1, $2, 'status_change', 'public_quotation_request', $3, $4::jsonb)",
+    [companyId, userId, input.data.request_id, JSON.stringify({ status: input.data.status, reference: result.rows[0].reference })],
+  );
+  revalidatePath("/dashboard/sales");
+  redirect("/dashboard/sales?saved=1");
+}
