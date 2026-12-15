@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
 import { createCustomer, createProduct, createSupplier } from "./actions";
+import { InventoryPanel } from "./inventory-panel";
 
 const modules = {
   customers: { title: "Clientes", description: "Registo e acompanhamento da carteira de clientes.", icon: "👥" },
@@ -49,6 +50,20 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   }
 
   const operational = ["customers", "suppliers", "products"].includes(module);
+  const inventoryCanWrite = ["owner", "admin", "manager", "warehouse"].includes(profile.role);
+  let inventoryProducts: { id: string; name: string; sku: string | null }[] = [];
+  let inventoryWarehouses: { id: string; name: string }[] = [];
+  let inventoryBalances: { product_id: string; product_name: string; sku: string | null; warehouse_name: string | null; quantity: string | number }[] = [];
+  if (profile.company_id && module === "inventory") {
+    const [productResult, warehouseResult, balanceResult] = await Promise.all([
+      db.query("select id, name, sku from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select id, name from public.warehouses where company_id = $1 order by name limit 200", [profile.company_id]),
+      db.query("select p.id as product_id, p.name as product_name, p.sku, w.name as warehouse_name, sum(case when sm.movement_type = 'in' then sm.quantity when sm.movement_type = 'out' then -sm.quantity else 0 end) as quantity from public.stock_movements sm join public.products p on p.id = sm.product_id and p.company_id = sm.company_id left join public.warehouses w on w.id = sm.warehouse_id and w.company_id = sm.company_id where sm.company_id = $1 group by p.id, p.name, p.sku, w.name order by p.name, w.name", [profile.company_id]),
+    ]);
+    inventoryProducts = productResult.rows as typeof inventoryProducts;
+    inventoryWarehouses = warehouseResult.rows as typeof inventoryWarehouses;
+    inventoryBalances = balanceResult.rows as typeof inventoryBalances;
+  }
   const canWrite = ["owner", "admin", "manager"].includes(profile.role) || (["customers", "products"].includes(module) && profile.role === "sales");
   return (
     <main className="min-h-screen bg-slate-50 p-5 md:p-10">
@@ -67,6 +82,11 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
             <h2 className="font-semibold text-amber-950">Associação à empresa pendente</h2>
             <p className="mt-2 text-sm text-amber-900">A conta está autenticada, mas ainda não tem uma empresa associada. Um administrador deve provisionar o perfil antes de ativar operações.</p>
           </section>
+        ) : module === "inventory" ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Operação de inventário guardada com sucesso.</p>}
+            <InventoryPanel products={inventoryProducts} warehouses={inventoryWarehouses} balances={inventoryBalances} canWrite={inventoryCanWrite} />
+          </>
         ) : operational ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Registo criado com sucesso.</p>}
