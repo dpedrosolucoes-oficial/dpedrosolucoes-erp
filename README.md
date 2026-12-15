@@ -2,68 +2,85 @@
 
 Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, com foco inicial em Angola.
 
-> Estado: fundação técnica em migração para Neon + Better Auth. A interface inicial dos módulos está criada; o ERP ainda não está pronto para produção.
+> Estado: aplicação Next.js em preparação para publicação no Railway com PostgreSQL. A interface e vários módulos estão implementados, mas o ERP ainda exige configuração da infraestrutura, migrações, testes de integração e validação funcional antes de produção.
 
 ## Tecnologias
 
 - Next.js 15, React 19 e TypeScript.
-- Neon PostgreSQL (ligação exclusivamente no servidor).
+- PostgreSQL (pacote pg), executado no servidor.
 - Better Auth para autenticação e sessões.
 - Nodemailer/SMTP para recuperação de palavra-passe.
 - Tailwind CSS 4, Zod e GitHub Actions.
+- Railway como destino de alojamento da aplicação e do PostgreSQL.
 
-## Configuração
+## Desenvolvimento local
 
 1. Instale Node.js 22 e npm.
-2. Copie `.env.example` para `.env.local`.
-3. No Neon Console, abra **Connect**, escolha a branch, base de dados e role e copie a ligação pooled. Coloque-a em `DATABASE_URL`. Nunca a publique no Git.
-4. Gere `BETTER_AUTH_SECRET` com pelo menos 32 caracteres aleatórios.
-5. Configure `NEXT_PUBLIC_SITE_URL` e `BETTER_AUTH_URL` com o endereço real da aplicação.
-6. Configure SMTP para permitir recuperação de palavra-passe.
-7. Execute:
+2. Copie .env.example para .env.local.
+3. Preencha as variáveis locais com credenciais de desenvolvimento. Nunca coloque segredos no Git.
+4. Instale dependências e valide o código:
 
 ```bash
 npm install
-npx auth@latest migrate
+npm run lint
+npm run typecheck
+npm run build
+npm run dev
 ```
 
-8. Depois de as tabelas Better Auth existirem, aplique no SQL Editor do Neon, pela ordem:
-   - `db/migrations/001_business_schema.sql`
-   - `db/migrations/002_operational_modules.sql`
-   - `db/migrations/003_hr_billing_accounting.sql`
-   - `db/migrations/004_billing_payments_and_accounting_plan.sql`
-   - `db/migrations/005_hr_payroll_attendance.sql`
-9. Execute `npm run dev`.
+## Publicação no Railway
+
+Consulte o guia completo em [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md).
+
+Resumo:
+1. Criar um projeto Railway e ligar o serviço Web ao repositório GitHub dpedrosolucoes-oficial/dpedrosolucoes-erp, branch main.
+2. Adicionar um serviço PostgreSQL no mesmo projeto.
+3. No serviço Web, criar uma variável de referência DATABASE_URL para a variável DATABASE_URL do serviço PostgreSQL.
+4. Configurar BETTER_AUTH_SECRET, BETTER_AUTH_URL, NEXT_PUBLIC_SITE_URL, PUBLIC_CATALOG_COMPANY_ID e as variáveis SMTP.
+5. Usar npm run build como comando de build e npm start como comando de arranque, se a deteção automática não os definir.
+6. Gerar um domínio público para o serviço Web e atualizar as URLs de autenticação para esse domínio.
+7. Aplicar as migrações apenas depois de rever a ordem, confirmar a base de dados de destino e criar uma cópia de segurança.
+
+O Railway disponibiliza DATABASE_URL no serviço PostgreSQL. Use uma variável de referência no serviço Web, em vez de copiar manualmente a password ou a string de ligação.
 
 ## Variáveis privadas
 
-- `DATABASE_URL`: ligação pooled do Neon, apenas no servidor.
-- `BETTER_AUTH_SECRET`: segredo de assinatura de sessões.
-- `SMTP_*`: credenciais do serviço de e-mail; nunca incluir no Git.
-- `NEXT_PUBLIC_SITE_URL`: URL pública da aplicação.
-- `BETTER_AUTH_URL`: URL base dos endpoints de autenticação.
+- DATABASE_URL: ligação PostgreSQL, apenas no servidor.
+- BETTER_AUTH_SECRET: segredo aleatório com pelo menos 32 caracteres.
+- BETTER_AUTH_URL: URL pública base usada pelo Better Auth.
+- NEXT_PUBLIC_SITE_URL: URL pública da aplicação.
+- PUBLIC_CATALOG_COMPANY_ID: UUID da empresa ERP que recebe pedidos do catálogo público.
+- SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM: serviço de e-mail para recuperação de palavra-passe.
 
-## Segurança e estado
+Nunca enviar .env.local, tokens, chaves privadas ou credenciais para o Git.
 
-- Nunca enviar `.env.local`, tokens, chaves privadas ou dados reais para o Git.
-- A ligação à base de dados nunca usa prefixo `NEXT_PUBLIC_`.
+## Migrações PostgreSQL
+
+As migrações estão atualmente em duas pastas por razões históricas. Não apagar nem renumerar ficheiros durante a mudança de alojamento.
+
+1. Executar primeiro o esquema Better Auth com npm run auth:migrate, apontando para a base de dados correta.
+2. Aplicar, por ordem, os ficheiros de db/migrations/:
+   - 001_business_schema.sql
+   - 002_operational_modules.sql
+   - 003_hr_billing_accounting.sql
+   - 004_billing_payments_and_accounting_plan.sql
+   - 005_hr_payroll_attendance.sql
+   - 006_contact_messages.sql
+3. Aplicar depois os ficheiros de database/migrations/:
+   - 004_quotation_requests.sql
+   - 005_public_quotation_tenant.sql
+
+A migração de pedidos públicos depende de public.companies, criada pela primeira migração empresarial. Antes de aplicar em qualquer base de dados, rever o estado real das tabelas, confirmar que os ficheiros ainda não foram aplicados e fazer backup. Não configurar estas migrações como comando automático de pré-deploy enquanto não existir um mecanismo de controlo de versões e idempotência validado.
+
+## Segurança e estado funcional
+
+- A ligação à base de dados nunca usa prefixo NEXT_PUBLIC_.
 - O dashboard e as páginas dos módulos validam a sessão no servidor.
 - O registo não concede automaticamente associação à empresa nem privilégios administrativos.
-- Os registos operacionais usam `company_id`; as relações entre documentos, clientes, fornecedores e produtos são limitadas à mesma empresa por chaves compostas.
-- As operações de escrita são executadas por ações no servidor, com validação de sessão, empresa e papel; continuam sujeitas a testes de integração antes de produção.
-- Módulos implementados: clientes, fornecedores, produtos, inventário, vendas e cotações, encomendas e receção de compras, finanças, relatórios, Recursos Humanos (colaboradores, ausências, assiduidade e processamento salarial interno), faturação interna e contabilidade.
-
-## Migrações
-
-1. Better Auth: `npx auth@latest migrate`.
-2. Estrutura empresarial: `db/migrations/001_business_schema.sql`.
-3. Módulos operacionais: `db/migrations/002_operational_modules.sql`.
-4. Recursos Humanos, faturação e contabilidade: `db/migrations/003_hr_billing_accounting.sql`.
-5. Recebimentos e plano de contas: `db/migrations/004_billing_payments_and_accounting_plan.sql`.
-6. Férias, assiduidade e processamento salarial: `db/migrations/005_hr_payroll_attendance.sql`.
-
-Os módulos são funcionalidades internas em validação. A emissão fiscal certificada, retenções legais e regras de processamento salarial exigem integração e validação profissional local.
+- Os registos operacionais usam company_id; as operações devem continuar sujeitas a testes de integração.
+- Módulos existentes: clientes, fornecedores, produtos, inventário, vendas e cotações, encomendas e receção de compras, finanças, relatórios, Recursos Humanos, faturação interna e contabilidade.
+- A emissão fiscal certificada, retenções legais e regras de processamento salarial exigem integração e validação profissional local.
 
 ## Idiomas
 
-Português (padrão), inglês e francês. As traduções iniciais estão em `src/lib/i18n.ts`.
+Português (padrão), inglês e francês. As traduções iniciais estão em src/lib/i18n.ts.
