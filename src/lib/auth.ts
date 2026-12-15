@@ -54,6 +54,20 @@ export const auth = betterAuth({
     process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
     process.env.BETTER_AUTH_URL || "http://localhost:3000",
   ],
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          // Create a least-privilege ERP profile for every new Better Auth user.
+          // Company association and elevated roles must be provisioned separately.
+          await pool.query(
+            "insert into public.profiles (user_id, full_name, role, is_active) values ($1, $2, 'staff', true) on conflict (user_id) do nothing",
+            [user.id, user.name || null],
+          );
+        },
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: false,
