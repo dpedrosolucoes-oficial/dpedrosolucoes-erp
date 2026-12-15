@@ -17,12 +17,13 @@ O ledger Supabase consultado em 15-12-2026 contém estas 9 migrações:
 | 008_quotation_requests | Aplicada |
 | 009_public_quotation_tenant | Aplicada |
 | 010_hr_operational_extensions | Aplicada |
+| 011_marketing_media | Aplicada |
 
 A migração 006 não aparece no ledger. Não renumerar nem assumir que um ficheiro local foi aplicado apenas por existir no repositório. Confirmar sempre o ledger antes de qualquer alteração.
 
 ## Tabelas verificadas
 
-O schema `public` contém 28 tabelas, incluindo empresas, perfis, clientes, fornecedores, produtos, armazéns, movimentos de stock, cotações, vendas, compras, finanças, auditoria, colaboradores, faturação interna, pagamentos, plano de contas, mensagens de contacto, pedidos de cotação, férias, assiduidade e processamento salarial.
+O schema `public` contém 29 tabelas, incluindo empresas, perfis, clientes, fornecedores, produtos, armazéns, movimentos de stock, cotações, vendas, compras, finanças, auditoria, colaboradores, faturação interna, pagamentos, plano de contas, mensagens de contacto, pedidos de cotação, férias, assiduidade e processamento salarial.
 
 Na última verificação, todas as 28 tabelas tinham RLS ativado e estavam vazias. **Ainda não foram confirmadas políticas RLS por tabela.** Não disponibilizar acesso público nem criar políticas genéricas. Cada política deve isolar dados por empresa e validar a identidade/associação do utilizador.
 
@@ -56,3 +57,8 @@ order by version;
 ```
 
 Não partilhar `DATABASE_URL`, passwords, tokens ou outros segredos em commits, issues ou mensagens.
+
+
+## Publicidade e vídeos
+
+`011_marketing_media` adiciona a biblioteca de vídeos e campanhas. A tabela tem RLS ativo e não possui políticas públicas; a aplicação usa consultas PostgreSQL server-side com `company_id`. A publicação pública limita-se a registos publicados e dentro do período de campanha. O upload de ficheiros ainda não está configurado: usar URLs HTTPS do YouTube, Vimeo ou MP4.
