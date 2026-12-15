@@ -49,12 +49,13 @@ A migração inicial encontra-se em `supabase/migrations/001_initial_schema.sql`
 
 ## Próximas fases
 
-1. Ligar Supabase e implementar registo, login, recuperação de palavra-passe e onboarding.
-2. Definir políticas RLS por empresa e papel, com testes de isolamento.
-3. Construir CRUDs de clientes, fornecedores, produtos e armazéns.
-4. Implementar cotações, compras, vendas, faturação e movimentos de stock.
-5. Integrar pagamentos e notificações após validar fornecedores disponíveis em Angola.
-6. Testes funcionais, acessibilidade, auditoria de segurança e publicação.
+1. Configurar o projeto Supabase e os URLs de redirecionamento para confirmação e recuperação de conta.
+2. Concluir onboarding empresarial e provisionamento administrativo controlado.
+3. Definir políticas RLS por empresa e papel, com testes de isolamento.
+4. Construir CRUDs de clientes, fornecedores, produtos e armazéns.
+5. Implementar cotações, compras, vendas, faturação e movimentos de stock.
+6. Integrar pagamentos e notificações após validar fornecedores disponíveis em Angola.
+7. Testes funcionais, acessibilidade, auditoria de segurança e publicação.
 
 ## Idiomas
 
