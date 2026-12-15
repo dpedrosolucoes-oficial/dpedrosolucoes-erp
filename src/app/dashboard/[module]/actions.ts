@@ -483,3 +483,98 @@ export async function createAccountingEntry(formData: FormData) {
   revalidatePath("/dashboard/accounting");
   redirect("/dashboard/accounting?saved=1");
 }
+
+
+const employeeStatusSchema = z.object({ employee_id: z.string().uuid(), employment_status: z.enum(["active","on_leave","terminated"]) });
+export async function updateEmployeeStatus(formData: FormData) {
+  const input = employeeStatusSchema.safeParse({ employee_id: formData.get("employee_id"), employment_status: formData.get("employment_status") });
+  if (!input.success) throw new Error("Estado de colaborador inválido.");
+  const { companyId, userId } = await requireCompany(["owner","admin","manager"]);
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    const result = await client.query("update public.employees set employment_status=$1, updated_at=now() where id=$2 and company_id=$3 returning id", [input.data.employment_status,input.data.employee_id,companyId]);
+    if (result.rowCount !== 1) throw new Error("Colaborador não encontrado nesta empresa.");
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'update','employee',$3,$4::jsonb)", [companyId,userId,input.data.employee_id,JSON.stringify({employment_status:input.data.employment_status})]);
+    await client.query("commit");
+  } catch(error) { await client.query("rollback"); throw error; } finally { client.release(); }
+  revalidatePath("/dashboard/employees");
+  redirect("/dashboard/employees?saved=1");
+}
+
+const invoiceIdSchema = z.object({ invoice_id: z.string().uuid() });
+export async function issueInvoice(formData: FormData) {
+  const input = invoiceIdSchema.safeParse({invoice_id:formData.get("invoice_id")});
+  if (!input.success) throw new Error("Documento inválido.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager","sales"]);
+  const client=await db.connect();
+  try {
+    await client.query("begin");
+    const result=await client.query("update public.invoices set status='issued', updated_at=now() where id=$1 and company_id=$2 and status='draft' returning id,invoice_number,total", [input.data.invoice_id,companyId]);
+    if(result.rowCount!==1) throw new Error("Só é possível marcar como emitido um rascunho existente.");
+    const invoice=result.rows[0];
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'issue_internal','invoice',$3,$4::jsonb)",[companyId,userId,input.data.invoice_id,JSON.stringify({invoice_number:invoice.invoice_number,total:invoice.total,internal_status_only:true})]);
+    await client.query("commit");
+  } catch(error) {await client.query("rollback");throw error;} finally {client.release();}
+  revalidatePath("/dashboard/invoicing");
+  redirect("/dashboard/invoicing?saved=1");
+}
+
+const invoicePaymentSchema=z.object({
+  invoice_id:z.string().uuid(),
+  amount:z.coerce.number().positive().max(999999999999),
+  payment_date:z.string().min(1).max(10),
+  payment_method:z.string().trim().min(2).max(80),
+  reference:z.string().trim().max(120),
+  notes:z.string().trim().max(1000),
+});
+export async function registerInvoicePayment(formData:FormData) {
+  const input=invoicePaymentSchema.safeParse({
+    invoice_id:formData.get("invoice_id"), amount:formData.get("amount"),
+    payment_date:formData.get("payment_date"), payment_method:formData.get("payment_method"),
+    reference:formData.get("reference")||"", notes:formData.get("notes")||"",
+  });
+  if(!input.success) throw new Error("Dados do recebimento inválidos.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager","sales","finance"]);
+  const client=await db.connect();
+  try {
+    await client.query("begin");
+    const found=await client.query("select id,invoice_number,total,paid_total,status from public.invoices where id=$1 and company_id=$2 for update",[input.data.invoice_id,companyId]);
+    if(found.rowCount!==1) throw new Error("Fatura não encontrada nesta empresa.");
+    const invoice=found.rows[0] as {id:string;invoice_number:string;total:string|number;paid_total:string|number;status:string};
+    if(invoice.status!=="issued") throw new Error("O recebimento só pode ser registado em documentos marcados como emitidos.");
+    const remaining=Math.round((Number(invoice.total)-Number(invoice.paid_total))*100)/100;
+    if(input.data.amount>remaining+0.001) throw new Error("O valor recebido ultrapassa o saldo em aberto.");
+    await client.query("insert into public.invoice_payments (company_id,invoice_id,payment_date,amount,payment_method,reference,notes,created_by) values ($1,$2,$3::date,$4,$5,$6,$7,$8)",[companyId,invoice.id,input.data.payment_date,input.data.amount,input.data.payment_method,input.data.reference||null,input.data.notes||null,userId]);
+    const newPaid=Math.round((Number(invoice.paid_total)+input.data.amount)*100)/100;
+    const newStatus=newPaid>=Number(invoice.total)?"paid":"issued";
+    await client.query("update public.invoices set paid_total=$1,status=$2,updated_at=now() where id=$3 and company_id=$4",[newPaid,newStatus,invoice.id,companyId]);
+    await client.query("insert into public.finance_transactions (company_id,transaction_type,category,description,amount,currency,payment_method,reference,transaction_date,status,related_customer_id,created_by) select $1,'income','Recebimento de fatura',$2,$3,'AOA',$4,$5,$6::date,'posted',customer_id,$7 from public.invoices where id=$8 and company_id=$1",[companyId,"Recebimento "+invoice.invoice_number,input.data.amount,input.data.payment_method,input.data.reference||invoice.invoice_number,input.data.payment_date,userId,invoice.id]);
+    const entryNumber="REC-"+new Date().getFullYear()+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
+    await client.query("insert into public.accounting_entries (company_id,entry_number,entry_date,description,debit_account,credit_account,amount,currency,source_type,source_id,status,created_by) values ($1,$2,$3::date,$4,'11-Caixa/Bancos','21-Clientes',$5,'AOA','invoice_payment',$6,'posted',$7)",[companyId,entryNumber,input.data.payment_date,"Recebimento "+invoice.invoice_number,input.data.amount,invoice.id,userId]);
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'payment','invoice',$3,$4::jsonb)",[companyId,userId,invoice.id,JSON.stringify({invoice_number:invoice.invoice_number,amount:input.data.amount,payment_method:input.data.payment_method,new_paid_total:newPaid,status:newStatus})]);
+    await client.query("commit");
+  } catch(error) {await client.query("rollback");throw error;} finally {client.release();}
+  revalidatePath("/dashboard/invoicing");
+  revalidatePath("/dashboard/finance");
+  revalidatePath("/dashboard/accounting");
+  redirect("/dashboard/invoicing?saved=1");
+}
+
+const accountingAccountSchema=z.object({
+  account_code:z.string().trim().min(1).max(40),
+  account_name:z.string().trim().min(2).max(160),
+  account_type:z.enum(["asset","liability","equity","income","expense"]),
+});
+export async function createAccountingAccount(formData:FormData) {
+  const input=accountingAccountSchema.safeParse({
+    account_code:formData.get("account_code"),account_name:formData.get("account_name"),account_type:formData.get("account_type"),
+  });
+  if(!input.success) throw new Error("Dados da conta contabilística inválidos.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager","finance"]);
+  await createAuditedRecord(companyId,userId,"accounting_account",
+    "insert into public.accounting_accounts (company_id,account_code,account_name,account_type) values ($1,$2,$3,$4) returning id",
+    [companyId,input.data.account_code,input.data.account_name,input.data.account_type]);
+  revalidatePath("/dashboard/accounting");
+  redirect("/dashboard/accounting?saved=1");
+}
