@@ -35,7 +35,7 @@ select to_regclass('public.employees') as employees,
        to_regclass('public.invoices') as invoices,
        to_regclass('public.invoice_payments') as invoice_payments,
        to_regclass('public.accounting_entries') as accounting_entries,
-       to_regclass('public.accounting_accounts') as accounting_accounts;
+       to_regclass('public.accounting_accounts') as accounting_accounts,\n       to_regclass('public.employee_leave_requests') as employee_leave_requests,\n       to_regclass('public.attendance_records') as attendance_records,\n       to_regclass('public.payroll_runs') as payroll_runs,\n       to_regclass('public.payroll_items') as payroll_items;
 \`\`\`
 
 Todas as colunas devem devolver o nome da respetiva tabela, e não \`NULL\`.
