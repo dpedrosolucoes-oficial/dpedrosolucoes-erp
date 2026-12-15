@@ -814,3 +814,39 @@ export async function saveAttendanceRecord(formData:FormData) {
   revalidatePath("/dashboard/employees");
   redirect("/dashboard/employees?saved=1");
 }
+
+
+const fulfillOrderSchema=z.object({sales_order_id:z.string().uuid(),warehouse_id:z.string().uuid().or(z.literal(""))});
+export async function fulfillSalesOrder(formData:FormData) {
+  const input=fulfillOrderSchema.safeParse({sales_order_id:formData.get("sales_order_id"),warehouse_id:formData.get("warehouse_id")||""});
+  if(!input.success) throw new Error("Dados de expedição inválidos.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager","warehouse"]);
+  const client=await db.connect();
+  try{
+    await client.query("begin");
+    const order=await client.query("select id,order_number,status from public.sales_orders where id=$1 and company_id=$2 for update",[input.data.sales_order_id,companyId]);
+    if(order.rowCount!==1||!["confirmed","processing"].includes(order.rows[0].status)) throw new Error("A encomenda não está num estado que permita expedição.");
+    if(input.data.warehouse_id){
+      const wh=await client.query("select id from public.warehouses where id=$1 and company_id=$2",[input.data.warehouse_id,companyId]);
+      if(wh.rowCount!==1) throw new Error("O armazém selecionado não pertence à sua empresa.");
+    }
+    const items=await client.query("select id,product_id,description,quantity from public.sales_order_items where company_id=$1 and sales_order_id=$2 for update",[companyId,input.data.sales_order_id]);
+    if(items.rowCount===0) throw new Error("A encomenda não contém artigos.");
+    for(const item of items.rows){
+      if(!item.product_id) throw new Error("Existe um artigo sem produto associado; corrija a encomenda antes de expedir.");
+      await client.query("select id from public.products where id=$1 and company_id=$2 for update",[item.product_id,companyId]);
+      const balance=await client.query("select coalesce(sum(case when movement_type='in' then quantity when movement_type='out' then -quantity else 0 end),0) as quantity from public.stock_movements where company_id=$1 and product_id=$2 and ($3='' or warehouse_id=$3::uuid)",[companyId,item.product_id,input.data.warehouse_id]);
+      if(Number(balance.rows[0].quantity)<Number(item.quantity)) throw new Error("Stock insuficiente para expedir: "+item.description+". Disponível: "+Number(balance.rows[0].quantity));
+    }
+    for(const item of items.rows){
+      await client.query("insert into public.stock_movements (company_id,product_id,warehouse_id,movement_type,quantity,reference,notes,created_by) values ($1,$2,nullif($3,'')::uuid,'out',$4,$5,$6,$7)",[companyId,item.product_id,input.data.warehouse_id,Number(item.quantity),order.rows[0].order_number,"Expedição de encomenda de venda",userId]);
+    }
+    await client.query("update public.sales_orders set status='fulfilled',updated_at=now() where id=$1 and company_id=$2",[input.data.sales_order_id,companyId]);
+    await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'fulfill','sales_order',$3,$4::jsonb)",[companyId,userId,input.data.sales_order_id,JSON.stringify({order_number:order.rows[0].order_number,warehouse_id:input.data.warehouse_id||null,items:items.rowCount})]);
+    await client.query("commit");
+  }catch(error){await client.query("rollback");throw error;}finally{client.release();}
+  revalidatePath("/dashboard/sales");
+  revalidatePath("/dashboard/inventory");
+  revalidatePath("/dashboard/reports");
+  redirect("/dashboard/sales?saved=1");
+}
