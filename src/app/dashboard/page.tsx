@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { signOut } from "./sign-out";
+import { SignOutButton } from "./sign-out-button";
 
 export default async function DashboardPage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -32,7 +32,7 @@ export default async function DashboardPage() {
             <h1 className="mt-2 text-3xl font-bold text-slate-900">Área de gestão</h1>
             <p className="mt-2 text-sm text-slate-600">Sessão autenticada: {session.user.email}</p>
           </div>
-          <form action={signOut}><button className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold">Terminar sessão</button></form>
+          <SignOutButton />
         </header>
         <section className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5">
           <h2 className="font-semibold text-amber-950">Configuração da empresa pendente</h2>
