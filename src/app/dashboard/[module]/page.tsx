@@ -9,6 +9,7 @@ import { InventoryPanel } from "./inventory-panel";
 import { SalesPanel } from "./sales-panel";
 import { PurchasesPanel } from "./purchases-panel";
 import { FinancePanel } from "./finance-panel";
+import { ReportsPanel } from "./reports-panel";
 
 const modules = {
   customers: { title: "Clientes", description: "Registo e acompanhamento da carteira de clientes.", icon: "👥" },
@@ -148,6 +149,8 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Movimento financeiro registado com sucesso.</p>}
             <FinancePanel transactions={financeTransactions} summary={financeSummary} canWrite={financeCanWrite} action={createFinanceTransaction} />
           </>
+        ) : module === "reports" ? (
+          <ReportsPanel companyId={profile.company_id} />
         ) : operational ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Registo criado com sucesso.</p>}
