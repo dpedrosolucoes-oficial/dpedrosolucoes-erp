@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
-import { createCustomer, createProduct, createSupplier, createPurchaseOrder, createFinanceTransaction, createEmployee, createInvoice, createAccountingEntry } from "./actions";
+import { createCustomer, createProduct, createSupplier, createPurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount } from "./actions";
 import { InventoryPanel } from "./inventory-panel";
 import { SalesPanel } from "./sales-panel";
 import { PurchasesPanel } from "./purchases-panel";
@@ -123,12 +123,12 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   const invoicingCanWrite = ["owner", "admin", "manager", "sales"].includes(profile.role);
   let invoiceCustomers: { id: string; name: string }[] = [];
   let invoiceProducts: { id: string; name: string; sku: string | null; sale_price: string | number }[] = [];
-  let invoices: { id: string; invoice_number: string; customer_name: string | null; status: string; total: string | number; currency: string; issue_date: string | Date; due_date: string | Date | null }[] = [];
+  let invoices: { id: string; invoice_number: string; customer_name: string | null; status: string; total: string | number; paid_total: string | number; currency: string; issue_date: string | Date; due_date: string | Date | null }[] = [];
   if (profile.company_id && module === "invoicing") {
     const [customerResult, productResult, invoiceResult] = await Promise.all([
       db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
       db.query("select id, name, sku, sale_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
-      db.query("select i.id, i.invoice_number, i.status, i.total, i.currency, i.issue_date, i.due_date, c.name as customer_name from public.invoices i left join public.customers c on c.id = i.customer_id and c.company_id = i.company_id where i.company_id = $1 order by i.created_at desc limit 100", [profile.company_id]),
+      db.query("select i.id, i.invoice_number, i.status, i.total, i.paid_total, i.currency, i.issue_date, i.due_date, c.name as customer_name from public.invoices i left join public.customers c on c.id = i.customer_id and c.company_id = i.company_id where i.company_id = $1 order by i.created_at desc limit 100", [profile.company_id]),
     ]);
     invoiceCustomers = customerResult.rows as typeof invoiceCustomers;
     invoiceProducts = productResult.rows as typeof invoiceProducts;
@@ -136,9 +136,14 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   }
   const accountingCanWrite = ["owner", "admin", "manager", "finance"].includes(profile.role);
   let accountingEntries: { id: string; entry_number: string; entry_date: string | Date; description: string; debit_account: string; credit_account: string; amount: string | number; status: string }[] = [];
+  let accountingAccounts: { id: string; account_code: string; account_name: string; account_type: string }[] = [];
   if (profile.company_id && module === "accounting") {
-    const result = await db.query("select id, entry_number, entry_date, description, debit_account, credit_account, amount, status from public.accounting_entries where company_id = $1 order by entry_date desc, created_at desc limit 200", [profile.company_id]);
-    accountingEntries = result.rows as typeof accountingEntries;
+    const [entryResult, accountResult] = await Promise.all([
+      db.query("select id, entry_number, entry_date, description, debit_account, credit_account, amount, status from public.accounting_entries where company_id = $1 order by entry_date desc, created_at desc limit 200", [profile.company_id]),
+      db.query("select id, account_code, account_name, account_type from public.accounting_accounts where company_id = $1 and is_active = true order by account_code limit 500", [profile.company_id]),
+    ]);
+    accountingEntries = entryResult.rows as typeof accountingEntries;
+    accountingAccounts = accountResult.rows as typeof accountingAccounts;
   }
 
   const canWrite = ["owner", "admin", "manager"].includes(profile.role) || (["customers", "products"].includes(module) && profile.role === "sales");
@@ -188,17 +193,17 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
         ) : module === "employees" ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Colaborador registado com sucesso.</p>}
-            <EmployeesPanel employees={employees} canWrite={employeesCanWrite} action={createEmployee} />
+            <EmployeesPanel employees={employees} canWrite={employeesCanWrite} action={createEmployee} updateAction={updateEmployeeStatus} />
           </>
         ) : module === "invoicing" ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Rascunho de faturação criado com sucesso.</p>}
-            <InvoicingPanel customers={invoiceCustomers} products={invoiceProducts} invoices={invoices} canWrite={invoicingCanWrite} action={createInvoice} />
+            <InvoicingPanel customers={invoiceCustomers} products={invoiceProducts} invoices={invoices} canWrite={invoicingCanWrite} action={createInvoice} issueAction={issueInvoice} paymentAction={registerInvoicePayment} />
           </>
         ) : module === "accounting" ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Lançamento contabilístico registado com sucesso.</p>}
-            <AccountingPanel entries={accountingEntries} canWrite={accountingCanWrite} action={createAccountingEntry} />
+            <AccountingPanel entries={accountingEntries} accounts={accountingAccounts} canWrite={accountingCanWrite} action={createAccountingEntry} accountAction={createAccountingAccount} />
           </>
         ) : operational ? (
           <>
