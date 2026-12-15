@@ -41,11 +41,25 @@ async function requireCompany(roles: string[]) {
   return { userId: session.user.id, companyId: profile.company_id };
 }
 
-async function audit(companyId: string, userId: string, entity: string, entityId: string) {
-  await db.query(
-    "insert into public.audit_logs (company_id, actor_user_id, action, entity_type, entity_id) values ($1, $2, 'create', $3, $4)",
-    [companyId, userId, entity, entityId],
-  );
+async function createAuditedRecord(companyId: string, userId: string, entity: string, sql: string, values: unknown[]) {
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    const result = await client.query(sql, values);
+    const entityId = result.rows[0]?.id as string | undefined;
+    if (!entityId) throw new Error("A base de dados não devolveu o identificador do registo.");
+    await client.query(
+      "insert into public.audit_logs (company_id, actor_user_id, action, entity_type, entity_id) values ($1, $2, 'create', $3, $4)",
+      [companyId, userId, entity, entityId],
+    );
+    await client.query("commit");
+    return entityId;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function createCustomer(formData: FormData) {
@@ -60,11 +74,11 @@ export async function createCustomer(formData: FormData) {
   if (!input.success) throw new Error("Dados de cliente inválidos. Verifique os campos e tente novamente.");
 
   const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "sales"]);
-  const result = await db.query(
+  await createAuditedRecord(
+    companyId, userId, "customer",
     "insert into public.customers (company_id, name, email, phone, tax_number, address, notes) values ($1,$2,$3,$4,$5,$6,$7) returning id",
     [companyId, input.data.name, input.data.email || null, input.data.phone || null, input.data.tax_number || null, input.data.address || null, input.data.notes || null],
   );
-  await audit(companyId, userId, "customer", result.rows[0].id);
   revalidatePath("/dashboard/customers");
   redirect("/dashboard/customers?saved=1");
 }
@@ -81,11 +95,11 @@ export async function createSupplier(formData: FormData) {
   if (!input.success) throw new Error("Dados de fornecedor inválidos. Verifique os campos e tente novamente.");
 
   const { companyId, userId } = await requireCompany(["owner", "admin", "manager"]);
-  const result = await db.query(
+  await createAuditedRecord(
+    companyId, userId, "supplier",
     "insert into public.suppliers (company_id, name, email, phone, tax_number, address, notes) values ($1,$2,$3,$4,$5,$6,$7) returning id",
     [companyId, input.data.name, input.data.email || null, input.data.phone || null, input.data.tax_number || null, input.data.address || null, input.data.notes || null],
   );
-  await audit(companyId, userId, "supplier", result.rows[0].id);
   revalidatePath("/dashboard/suppliers");
   redirect("/dashboard/suppliers?saved=1");
 }
@@ -103,11 +117,11 @@ export async function createProduct(formData: FormData) {
   if (!input.success) throw new Error("Dados de produto inválidos. Verifique os campos e os preços.");
 
   const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "sales"]);
-  const result = await db.query(
+  await createAuditedRecord(
+    companyId, userId, "product",
     "insert into public.products (company_id, sku, name, description, category, unit, cost_price, sale_price) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id",
     [companyId, input.data.sku || null, input.data.name, input.data.description || null, input.data.category || null, input.data.unit, input.data.cost_price, input.data.sale_price],
   );
-  await audit(companyId, userId, "product", result.rows[0].id);
   revalidatePath("/dashboard/products");
   redirect("/dashboard/products?saved=1");
 }
