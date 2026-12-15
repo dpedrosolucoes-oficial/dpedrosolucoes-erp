@@ -680,7 +680,7 @@ export async function reviewLeaveRequest(formData:FormData) {
 
 const payrollItemSchema=z.object({
   employee_id:z.string().uuid(),
-  period_month:z.string().regex(/^\\d{4}-(0[1-9]|1[0-2])$/),
+  period_month:z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
   allowances:z.coerce.number().min(0).max(999999999999),
   deductions:z.coerce.number().min(0).max(999999999999),
   notes:z.string().trim().max(1000),
