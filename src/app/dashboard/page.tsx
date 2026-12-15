@@ -14,7 +14,10 @@ const modules = [
   { href: "/dashboard/inventory", title: "Inventário", description: "Existências, armazéns e movimentos de stock.", icon: "🗃️", group: "Operações" as const, keywords: "stock armazém entradas saídas", status: "Em preparação" as const },
   { href: "/dashboard/purchases", title: "Compras", description: "Pedidos de compra e acompanhamento de fornecedores.", icon: "🛒", group: "Operações" as const, keywords: "aquisições encomendas", status: "Disponível" as const },
   { href: "/dashboard/finance", title: "Finanças", description: "Receitas, despesas, pagamentos e tesouraria.", icon: "💳", group: "Administração" as const, keywords: "contabilidade caixa pagamentos", status: "Disponível" as const },
-  { href: "/dashboard/reports", title: "Relatórios", description: "Indicadores, mapas e análise de gestão.", icon: "📊", group: "Administração" as const, keywords: "estatísticas indicadores mapas", status: "Em preparação" as const },
+  { href: "/dashboard/reports", title: "Relatórios", description: "Indicadores, mapas e análise de gestão.", icon: "📊", group: "Administração" as const, keywords: "estatísticas indicadores mapas", status: "Disponível" as const },
+  { href: "/dashboard/employees", title: "Recursos Humanos", description: "Colaboradores, departamentos e dados laborais.", icon: "🧑‍💼", group: "Administração" as const, keywords: "RH pessoal colaboradores salários", status: "Em preparação" as const },
+  { href: "/dashboard/invoicing", title: "Faturação", description: "Documentos comerciais e acompanhamento de cobranças.", icon: "🧾", group: "Comercial" as const, keywords: "faturas faturação clientes cobrança", status: "Em preparação" as const },
+  { href: "/dashboard/accounting", title: "Contabilidade", description: "Diário contabilístico e lançamentos de dupla entrada.", icon: "📚", group: "Administração" as const, keywords: "contas débito crédito diário contabilístico", status: "Em preparação" as const },
 ];
 
 export default async function DashboardPage() {
