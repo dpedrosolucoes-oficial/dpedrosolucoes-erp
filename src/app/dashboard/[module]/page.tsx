@@ -197,7 +197,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
           </>
         ) : module === "invoicing" ? (
           <>
-            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Rascunho de faturação criado com sucesso.</p>}
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Operação de faturação registada com sucesso.</p>}
             <InvoicingPanel customers={invoiceCustomers} products={invoiceProducts} invoices={invoices} canWrite={invoicingCanWrite} action={createInvoice} issueAction={issueInvoice} paymentAction={registerInvoicePayment} />
           </>
         ) : module === "accounting" ? (
