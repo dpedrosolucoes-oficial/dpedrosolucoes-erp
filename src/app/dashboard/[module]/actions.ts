@@ -293,7 +293,7 @@ export async function createPurchaseOrder(formData: FormData) {
     notes: formData.get("notes") || "",
   });
   if (!input.success) throw new Error("Dados da encomenda inválidos. Confirme o fornecedor, artigo e quantidade.");
-  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "purchasing"]);
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager"]);
   const client = await db.connect();
   try {
     await client.query("begin");
