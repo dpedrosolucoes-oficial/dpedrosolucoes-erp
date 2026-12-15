@@ -359,3 +359,127 @@ export async function createFinanceTransaction(formData: FormData) {
   revalidatePath("/dashboard/finance");
   redirect("/dashboard/finance?saved=1");
 }
+
+
+const employeeSchema = z.object({
+  employee_number: z.string().trim().min(1).max(40),
+  full_name: z.string().trim().min(2).max(180),
+  email: z.string().trim().email().max(254).or(z.literal("")),
+  phone: z.string().trim().max(40),
+  tax_number: z.string().trim().max(80),
+  job_title: z.string().trim().max(120),
+  department: z.string().trim().max(120),
+  hire_date: z.string().max(10),
+  base_salary: z.coerce.number().min(0).max(999999999999),
+  notes: z.string().trim().max(2000),
+});
+
+export async function createEmployee(formData: FormData) {
+  const input = employeeSchema.safeParse({
+    employee_number: formData.get("employee_number"),
+    full_name: formData.get("full_name"),
+    email: formData.get("email") || "",
+    phone: formData.get("phone") || "",
+    tax_number: formData.get("tax_number") || "",
+    job_title: formData.get("job_title") || "",
+    department: formData.get("department") || "",
+    hire_date: formData.get("hire_date") || "",
+    base_salary: formData.get("base_salary") || 0,
+    notes: formData.get("notes") || "",
+  });
+  if (!input.success) throw new Error("Dados do colaborador inválidos. Verifique o número, nome e salário.");
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager"]);
+  await createAuditedRecord(
+    companyId, userId, "employee",
+    "insert into public.employees (company_id, employee_number, full_name, email, phone, tax_number, job_title, department, hire_date, base_salary, notes, created_by) values ($1,$2,$3,$4,$5,$6,$7,$8,nullif($9,'')::date,$10,$11,$12) returning id",
+    [companyId, input.data.employee_number, input.data.full_name, input.data.email || null, input.data.phone || null, input.data.tax_number || null, input.data.job_title || null, input.data.department || null, input.data.hire_date, input.data.base_salary, input.data.notes || null, userId],
+  );
+  revalidatePath("/dashboard/employees");
+  redirect("/dashboard/employees?saved=1");
+}
+
+const invoiceSchema = z.object({
+  customer_id: z.string().uuid(),
+  product_id: z.string().uuid(),
+  quantity: z.coerce.number().positive().max(999999999),
+  tax_rate: z.coerce.number().min(0).max(100),
+  due_date: z.string().max(10),
+  notes: z.string().trim().max(2000),
+});
+
+export async function createInvoice(formData: FormData) {
+  const input = invoiceSchema.safeParse({
+    customer_id: formData.get("customer_id"),
+    product_id: formData.get("product_id"),
+    quantity: formData.get("quantity"),
+    tax_rate: formData.get("tax_rate") || 0,
+    due_date: formData.get("due_date") || "",
+    notes: formData.get("notes") || "",
+  });
+  if (!input.success) throw new Error("Dados da fatura inválidos. Confirme o cliente, artigo e quantidade.");
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "sales"]);
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    const customer = await client.query("select id from public.customers where id=$1 and company_id=$2", [input.data.customer_id, companyId]);
+    if (customer.rowCount !== 1) throw new Error("O cliente selecionado não pertence à sua empresa.");
+    const productResult = await client.query("select id, name, sale_price from public.products where id=$1 and company_id=$2 and is_active=true", [input.data.product_id, companyId]);
+    if (productResult.rowCount !== 1) throw new Error("O produto selecionado não pertence à sua empresa.");
+    const product = productResult.rows[0] as { id: string; name: string; sale_price: string | number };
+    const subtotal = Math.round(Number(product.sale_price) * input.data.quantity * 100) / 100;
+    const taxTotal = Math.round(subtotal * input.data.tax_rate) / 100;
+    const total = Math.round((subtotal + taxTotal) * 100) / 100;
+    const invoiceNumber = `FAT-${new Date().getFullYear()}-${crypto.randomUUID().slice(0,8).toUpperCase()}`;
+    const result = await client.query(
+      "insert into public.invoices (company_id, customer_id, invoice_number, status, currency, subtotal, tax_total, total, due_date, notes, created_by) values ($1,$2,$3,'draft','AOA',$4,$5,$6,nullif($7,'')::date,$8,$9) returning id",
+      [companyId, input.data.customer_id, invoiceNumber, subtotal, taxTotal, total, input.data.due_date, input.data.notes || null, userId],
+    );
+    const invoiceId = result.rows[0].id as string;
+    await client.query(
+      "insert into public.invoice_items (company_id, invoice_id, product_id, description, quantity, unit_price) values ($1,$2,$3,$4,$5,$6)",
+      [companyId, invoiceId, product.id, product.name, input.data.quantity, Number(product.sale_price)],
+    );
+    await client.query(
+      "insert into public.audit_logs (company_id, actor_user_id, action, entity_type, entity_id, metadata) values ($1,$2,'create','invoice',$3,$4::jsonb)",
+      [companyId, userId, invoiceId, JSON.stringify({ invoice_number: invoiceNumber, total, currency: "AOA", status: "draft" })],
+    );
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+  revalidatePath("/dashboard/invoicing");
+  redirect("/dashboard/invoicing?saved=1");
+}
+
+const accountingEntrySchema = z.object({
+  entry_date: z.string().min(1).max(10),
+  description: z.string().trim().min(3).max(500),
+  debit_account: z.string().trim().min(2).max(40),
+  credit_account: z.string().trim().min(2).max(40),
+  amount: z.coerce.number().positive().max(999999999999),
+});
+
+export async function createAccountingEntry(formData: FormData) {
+  const input = accountingEntrySchema.safeParse({
+    entry_date: formData.get("entry_date"),
+    description: formData.get("description"),
+    debit_account: formData.get("debit_account"),
+    credit_account: formData.get("credit_account"),
+    amount: formData.get("amount"),
+  });
+  if (!input.success || (input.success && input.data.debit_account === input.data.credit_account)) {
+    throw new Error("Lançamento inválido. O débito e o crédito devem ser contas diferentes e o valor positivo.");
+  }
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "finance"]);
+  const entryNumber = `LAN-${new Date().getFullYear()}-${crypto.randomUUID().slice(0,8).toUpperCase()}`;
+  await createAuditedRecord(
+    companyId, userId, "accounting_entry",
+    "insert into public.accounting_entries (company_id, entry_number, entry_date, description, debit_account, credit_account, amount, currency, status, created_by) values ($1,$2,$3::date,$4,$5,$6,$7,'AOA','posted',$8) returning id",
+    [companyId, entryNumber, input.data.entry_date, input.data.description, input.data.debit_account, input.data.credit_account, input.data.amount, userId],
+  );
+  revalidatePath("/dashboard/accounting");
+  redirect("/dashboard/accounting?saved=1");
+}
