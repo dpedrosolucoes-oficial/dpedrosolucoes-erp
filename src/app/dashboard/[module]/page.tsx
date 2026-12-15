@@ -49,6 +49,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   }
 
   const operational = ["customers", "suppliers", "products"].includes(module);
+  const canWrite = ["owner", "admin", "manager"].includes(profile.role) || (["customers", "products"].includes(module) && profile.role === "sales");
   return (
     <main className="min-h-screen bg-slate-50 p-5 md:p-10">
       <div className="mx-auto max-w-5xl">
@@ -71,6 +72,8 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Registo criado com sucesso.</p>}
             <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-slate-900">Novo registo</h2>
+              {!canWrite && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">O seu perfil não tem permissão para criar registos neste módulo. Contacte o administrador da empresa.</p>}
+              {canWrite && <>
               {module === "customers" && <form action={createCustomer} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <Field name="name" label="Nome do cliente" required />
                 <Field name="email" label="E-mail" type="email" />
@@ -99,6 +102,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
                 <div className="sm:col-span-2"><Field name="description" label="Descrição" /></div>
                 <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:col-span-2">Guardar produto</button>
               </form>}
+              </>}
             </section>
 
             <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
