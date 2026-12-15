@@ -787,3 +787,30 @@ export async function convertQuoteToSalesOrder(formData:FormData) {
   revalidatePath("/dashboard/reports");
   redirect("/dashboard/sales?saved=1");
 }
+
+
+const attendanceSchema=z.object({
+  employee_id:z.string().uuid(),
+  attendance_date:z.string().min(10).max(10),
+  status:z.enum(["present","absent","late","remote","holiday","leave"]),
+  check_in:z.string().max(5),
+  check_out:z.string().max(5),
+  notes:z.string().trim().max(1000),
+});
+export async function saveAttendanceRecord(formData:FormData) {
+  const input=attendanceSchema.safeParse({
+    employee_id:formData.get("employee_id"),attendance_date:formData.get("attendance_date"),
+    status:formData.get("status"),check_in:formData.get("check_in")||"",check_out:formData.get("check_out")||"",notes:formData.get("notes")||"",
+  });
+  if(!input.success) throw new Error("Registo de assiduidade inválido.");
+  if(input.data.check_in&&!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(input.data.check_in)) throw new Error("Hora de entrada inválida.");
+  if(input.data.check_out&&!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(input.data.check_out)) throw new Error("Hora de saída inválida.");
+  if(input.data.check_in&&input.data.check_out&&input.data.check_out<input.data.check_in) throw new Error("A hora de saída deve ser posterior à entrada.");
+  const {companyId,userId}=await requireCompany(["owner","admin","manager"]);
+  const toTimestamp=(time:string)=>time?input.data.attendance_date+"T"+time+":00+01:00":null;
+  await createAuditedRecord(companyId,userId,"attendance_record",
+    "insert into public.attendance_records (company_id,employee_id,attendance_date,status,check_in,check_out,notes,recorded_by) select $1,id,$3::date,$4,$5::timestamptz,$6::timestamptz,$7,$8 from public.employees where id=$2 and company_id=$1 on conflict (company_id,employee_id,attendance_date) do update set status=excluded.status,check_in=excluded.check_in,check_out=excluded.check_out,notes=excluded.notes,recorded_by=excluded.recorded_by returning id",
+    [companyId,input.data.employee_id,input.data.attendance_date,input.data.status,toTimestamp(input.data.check_in),toTimestamp(input.data.check_out),input.data.notes||null,userId]);
+  revalidatePath("/dashboard/employees");
+  redirect("/dashboard/employees?saved=1");
+}
