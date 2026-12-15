@@ -90,7 +90,7 @@ export default async function DashboardPage() {
             <div>
               <strong>{profileError ? "Ligação à base de dados por validar" : profile?.company_id ? "Configuração técnica em validação" : "Falta associar esta conta à empresa"}</strong>
               <p>{profileError
-                ? "Não foi possível consultar o perfil empresarial. Verifique a configuração Neon e as migrações antes de ativar operações."
+                ? "Não foi possível consultar o perfil empresarial. Verifique a ligação PostgreSQL do Supabase e as migrações antes de ativar operações."
                 : profile?.company_id
                   ? "A estrutura dos módulos está disponível. As operações serão ativadas após os testes de autorização e isolamento por empresa."
                   : "A sessão está autenticada, mas ainda não existe uma associação empresarial confirmada para esta conta."}</p>
