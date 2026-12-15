@@ -4,16 +4,17 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "./sign-out-button";
+import { ModuleWorkspace } from "./module-workspace";
 
 const modules = [
-  { href: "/dashboard/customers", title: "Clientes", description: "Carteira e contactos", icon: "👥" },
-  { href: "/dashboard/suppliers", title: "Fornecedores", description: "Parceiros e condições", icon: "🏢" },
-  { href: "/dashboard/products", title: "Produtos e serviços", description: "Catálogo e preços", icon: "📦" },
-  { href: "/dashboard/inventory", title: "Inventário", description: "Armazéns e movimentos", icon: "🗃️" },
-  { href: "/dashboard/sales", title: "Vendas e cotações", description: "Propostas e encomendas", icon: "🧾" },
-  { href: "/dashboard/purchases", title: "Compras", description: "Encomendas a fornecedores", icon: "🛒" },
-  { href: "/dashboard/finance", title: "Finanças", description: "Receitas e despesas", icon: "💳" },
-  { href: "/dashboard/reports", title: "Relatórios", description: "Indicadores de gestão", icon: "📊" },
+  { href: "/dashboard/customers", title: "Clientes", description: "Carteira, contactos e histórico comercial.", icon: "👥", group: "Comercial" as const, keywords: "CRM contactos carteira", status: "Em preparação" as const },
+  { href: "/dashboard/sales", title: "Vendas e cotações", description: "Propostas, cotações e encomendas de clientes.", icon: "🧾", group: "Comercial" as const, keywords: "faturas propostas pedidos", status: "Em preparação" as const },
+  { href: "/dashboard/suppliers", title: "Fornecedores", description: "Parceiros, contactos e condições de fornecimento.", icon: "🏢", group: "Operações" as const, keywords: "parceiros compras", status: "Em preparação" as const },
+  { href: "/dashboard/products", title: "Produtos e serviços", description: "Catálogo, referências, preços e serviços.", icon: "📦", group: "Operações" as const, keywords: "artigos catálogo serviços", status: "Em preparação" as const },
+  { href: "/dashboard/inventory", title: "Inventário", description: "Existências, armazéns e movimentos de stock.", icon: "🗃️", group: "Operações" as const, keywords: "stock armazém entradas saídas", status: "Em preparação" as const },
+  { href: "/dashboard/purchases", title: "Compras", description: "Pedidos de compra e acompanhamento de fornecedores.", icon: "🛒", group: "Operações" as const, keywords: "aquisições encomendas", status: "Em preparação" as const },
+  { href: "/dashboard/finance", title: "Finanças", description: "Receitas, despesas, pagamentos e tesouraria.", icon: "💳", group: "Administração" as const, keywords: "contabilidade caixa pagamentos", status: "Em preparação" as const },
+  { href: "/dashboard/reports", title: "Relatórios", description: "Indicadores, mapas e análise de gestão.", icon: "📊", group: "Administração" as const, keywords: "estatísticas indicadores mapas", status: "Em preparação" as const },
 ];
 
 export default async function DashboardPage() {
@@ -33,46 +34,64 @@ export default async function DashboardPage() {
   }
 
   if (profile?.is_active === false) redirect("/login?error=inactive");
+  const displayName = profile?.full_name ?? session.user.name ?? session.user.email ?? "Utilizador";
 
   return (
-    <main className="min-h-screen bg-slate-50 p-5 md:p-10">
-      <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-blue-700">D.PEDRO SOLUÇÕES · ERP</p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">Área de gestão</h1>
-            <p className="mt-2 text-sm text-slate-600">Sessão autenticada: {session.user.email}</p>
-          </div>
-          <SignOutButton />
+    <main className="erp-shell">
+      <aside className="erp-sidebar">
+        <Link href="/dashboard" className="brand-lockup">
+          <span className="brand-mark">DP</span>
+          <span><strong>D.PEDRO</strong><small>SOLUÇÕES · ERP</small></span>
+        </Link>
+        <div className="sidebar-caption">MENU PRINCIPAL</div>
+        <nav className="sidebar-nav" aria-label="Navegação principal">
+          <Link href="/dashboard" className="sidebar-link active"><span>⌂</span> Visão geral</Link>
+          <a href="#modules-heading" className="sidebar-link"><span>▦</span> Módulos</a>
+        </nav>
+        <div className="sidebar-caption sidebar-caption-spaced">ÁREAS DE GESTÃO</div>
+        <nav className="sidebar-nav" aria-label="Áreas de gestão">
+          <Link href="/dashboard/customers" className="sidebar-link"><span>♙</span> Clientes</Link>
+          <Link href="/dashboard/sales" className="sidebar-link"><span>▤</span> Vendas</Link>
+          <Link href="/dashboard/products" className="sidebar-link"><span>◇</span> Produtos</Link>
+          <Link href="/dashboard/inventory" className="sidebar-link"><span>▣</span> Inventário</Link>
+          <Link href="/dashboard/finance" className="sidebar-link"><span>◉</span> Finanças</Link>
+        </nav>
+        <div className="sidebar-footer">
+          <span className="avatar">{displayName.slice(0, 1).toUpperCase()}</span>
+          <span className="sidebar-user"><strong>{displayName}</strong><small>{profile?.role ?? "Perfil por configurar"}</small></span>
+        </div>
+      </aside>
+      <div className="erp-main">
+        <header className="topbar">
+          <div><span className="topbar-label">PLATAFORMA DE GESTÃO</span><strong>Área de trabalho</strong></div>
+          <div className="topbar-actions"><span className="environment-tag">Pré-visualização</span><SignOutButton /></div>
         </header>
-
-        <section className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-          <h2 className="font-semibold text-amber-950">
-            {profileError ? "Ligação à base de dados pendente" : profile?.company_id ? "Módulos em preparação" : "Configuração da empresa pendente"}
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-amber-900">
-            {profileError
-              ? "Não foi possível validar o perfil empresarial. Confirme as variáveis Neon e aplique as migrações."
-              : profile?.company_id
-                ? "A estrutura dos módulos está disponível. As operações serão ativadas após os testes de autorização por empresa e perfil."
-                : "A conta está autenticada, mas ainda não foi associada a uma empresa. Por segurança, o registo não atribui automaticamente privilégios administrativos."}
-          </p>
-          <p className="mt-2 text-xs text-amber-800">Utilizador: {profile?.full_name ?? session.user.name ?? session.user.email} · Perfil: {profile?.role ?? "por provisionar"}</p>
-        </section>
-
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold text-slate-900">Módulos de gestão</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {modules.map((item) => (
-              <Link key={item.href} href={item.href} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
-                <span className="text-2xl" aria-hidden="true">{item.icon}</span>
-                <h3 className="mt-3 font-semibold text-slate-900">{item.title}</h3>
-                <p className="mt-1 text-sm text-slate-500">{item.description}</p>
-                <span className="mt-4 inline-block text-sm font-semibold text-blue-700">Abrir módulo →</span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <div className="dashboard-content">
+          <section className="welcome-panel">
+            <div>
+              <p className="eyebrow">D.PEDRO SOLUÇÕES · ANGOLA</p>
+              <h1>Bem-vindo, {displayName.split(" ")[0]}.</h1>
+              <p>Organize as operações da empresa num único espaço de gestão.</p>
+            </div>
+            <div className="welcome-decoration" aria-hidden="true">DP</div>
+          </section>
+          <section className={profileError ? "setup-notice notice-error" : "setup-notice"} role="status">
+            <span className="notice-icon" aria-hidden="true">{profileError ? "!" : "i"}</span>
+            <div>
+              <strong>{profileError ? "Ligação à base de dados por validar" : profile?.company_id ? "Configuração técnica em validação" : "Falta associar esta conta à empresa"}</strong>
+              <p>{profileError
+                ? "Não foi possível consultar o perfil empresarial. Verifique a configuração Neon e as migrações antes de ativar operações."
+                : profile?.company_id
+                  ? "A estrutura dos módulos está disponível. As operações serão ativadas após os testes de autorização e isolamento por empresa."
+                  : "A sessão está autenticada, mas ainda não existe uma associação empresarial confirmada para esta conta."}</p>
+            </div>
+          </section>
+          <ModuleWorkspace modules={modules} />
+          <footer className="dashboard-footer">
+            <span>D.PEDRO SOLUÇÕES, Lda. · ERP</span>
+            <span>Ambiente de desenvolvimento · Módulos em validação</span>
+          </footer>
+        </div>
       </div>
     </main>
   );
