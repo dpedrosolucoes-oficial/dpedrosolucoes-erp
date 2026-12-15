@@ -2,61 +2,60 @@
 
 Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, com foco inicial em Angola.
 
-> Estado: fundação técnica e primeiro esqueleto da aplicação. Ainda não é um ERP pronto para produção.
-
-## Objetivos
-
-- Gestão comercial: clientes, catálogo, cotações, encomendas e vendas.
-- Compras e fornecedores.
-- Inventário, armazéns e movimentos de stock.
-- Finanças, despesas, pagamentos e relatórios.
-- Gestão de utilizadores, perfis e permissões.
-- Portal público para pedidos de cotação e compra online.
-- Interface em português, inglês e francês.
+> Estado: fundação técnica em migração para Neon + Better Auth. A interface inicial dos módulos está criada; o ERP ainda não está pronto para produção.
 
 ## Tecnologias
 
 - Next.js 15, React 19 e TypeScript.
-- Tailwind CSS 4.
-- Supabase Auth e PostgreSQL com Row Level Security (RLS).
-- Zod para validação.
-- GitHub Actions para verificações de qualidade.
+- Neon PostgreSQL (ligação exclusivamente no servidor).
+- Better Auth para autenticação e sessões.
+- Nodemailer/SMTP para recuperação de palavra-passe.
+- Tailwind CSS 4, Zod e GitHub Actions.
 
-## Desenvolvimento local
+## Configuração
 
 1. Instale Node.js 22 e npm.
-2. Clone o repositório.
-3. Copie `.env.example` para `.env.local` e preencha as variáveis do Supabase.
-4. Execute:
+2. Copie `.env.example` para `.env.local`.
+3. No Neon Console, abra **Connect**, escolha a branch, base de dados e role e copie a ligação pooled. Coloque-a em `DATABASE_URL`. Nunca a publique no Git.
+4. Gere `BETTER_AUTH_SECRET` com pelo menos 32 caracteres aleatórios.
+5. Configure `NEXT_PUBLIC_SITE_URL` e `BETTER_AUTH_URL` com o endereço real da aplicação.
+6. Configure SMTP para permitir recuperação de palavra-passe.
+7. Execute:
 
 ```bash
 npm install
-npm run dev
+npx auth@latest migrate
 ```
 
-Abra http://localhost:3000.
+8. Depois de as tabelas Better Auth existirem, aplique no SQL Editor do Neon, pela ordem:
+   - `db/migrations/001_business_schema.sql`
+   - `db/migrations/002_operational_modules.sql`
+9. Execute `npm run dev`.
 
-## Segurança
+## Variáveis privadas
+
+- `DATABASE_URL`: ligação pooled do Neon, apenas no servidor.
+- `BETTER_AUTH_SECRET`: segredo de assinatura de sessões.
+- `SMTP_*`: credenciais do serviço de e-mail; nunca incluir no Git.
+- `NEXT_PUBLIC_SITE_URL`: URL pública da aplicação.
+- `BETTER_AUTH_URL`: URL base dos endpoints de autenticação.
+
+## Segurança e estado
 
 - Nunca enviar `.env.local`, tokens, chaves privadas ou dados reais para o Git.
-- A chave `SUPABASE_SERVICE_ROLE_KEY` é exclusivamente de servidor e nunca deve ter prefixo `NEXT_PUBLIC_`.
-- O acesso a tabelas permanece bloqueado por RLS até existirem políticas explícitas.
-- Rever e testar o isolamento entre empresas antes de introduzir dados reais.
+- A ligação à base de dados nunca usa prefixo `NEXT_PUBLIC_`.
+- O dashboard e as páginas dos módulos validam a sessão no servidor.
+- O registo não concede automaticamente associação à empresa nem privilégios administrativos.
+- Os registos operacionais usam `company_id`; as relações entre documentos, clientes, fornecedores e produtos são limitadas à mesma empresa por chaves compostas.
+- As operações de escrita permanecem desativadas até serem concluídas as validações de autorização por empresa e papel.
+- A interface contém os módulos de clientes, fornecedores, produtos, inventário, vendas, compras, finanças e relatórios.
 
-## Configuração Supabase
+## Migrações
 
-A migração inicial encontra-se em `supabase/migrations/001_initial_schema.sql`. Deve ser revista e aplicada num projeto Supabase dedicado. Não foram incluídas credenciais nem dados empresariais reais.
-
-## Próximas fases
-
-1. Configurar o projeto Supabase e os URLs de redirecionamento para confirmação e recuperação de conta.
-2. Concluir onboarding empresarial e provisionamento administrativo controlado.
-3. Definir políticas RLS por empresa e papel, com testes de isolamento.
-4. Construir CRUDs de clientes, fornecedores, produtos e armazéns.
-5. Implementar cotações, compras, vendas, faturação e movimentos de stock.
-6. Integrar pagamentos e notificações após validar fornecedores disponíveis em Angola.
-7. Testes funcionais, acessibilidade, auditoria de segurança e publicação.
+1. Better Auth: `npx auth@latest migrate`.
+2. Estrutura empresarial: `db/migrations/001_business_schema.sql`.
+3. Módulos operacionais: `db/migrations/002_operational_modules.sql`.
 
 ## Idiomas
 
-Português (padrão), inglês e francês. A estrutura inicial de traduções está em `src/lib/i18n.ts`.
+Português (padrão), inglês e francês. As traduções iniciais estão em `src/lib/i18n.ts`.

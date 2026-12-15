@@ -1,0 +1,186 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { SignOutButton } from "../sign-out-button";
+import { createCustomer, createProduct, createSupplier } from "./actions";
+import { InventoryPanel } from "./inventory-panel";
+import { SalesPanel } from "./sales-panel";
+
+const modules = {
+  customers: { title: "Clientes", description: "Registo e acompanhamento da carteira de clientes.", icon: "👥" },
+  suppliers: { title: "Fornecedores", description: "Gestão de fornecedores, contactos e condições comerciais.", icon: "🏢" },
+  products: { title: "Produtos e serviços", description: "Catálogo, referências, preços de custo e de venda.", icon: "📦" },
+  inventory: { title: "Inventário", description: "Armazéns, existências e movimentos de stock.", icon: "🗃️" },
+  sales: { title: "Vendas e cotações", description: "Cotações, encomendas de clientes e faturação.", icon: "🧾" },
+  purchases: { title: "Compras", description: "Encomendas de compra e acompanhamento de fornecedores.", icon: "🛒" },
+  finance: { title: "Finanças", description: "Receitas, despesas, pagamentos e movimentos financeiros.", icon: "💳" },
+  reports: { title: "Relatórios", description: "Indicadores operacionais, comerciais e financeiros.", icon: "📊" },
+} as const;
+
+type ModuleKey = keyof typeof modules;
+type RecordRow = { id: string; name: string; email?: string | null; phone?: string | null; sku?: string | null; unit?: string; cost_price?: string | number; sale_price?: string | number; created_at?: string | Date };
+
+export default async function ModulePage({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<{ saved?: string }> }) {
+  const { module } = await params;
+  const query = await searchParams;
+  if (!Object.prototype.hasOwnProperty.call(modules, module)) notFound();
+  const selected = modules[module as ModuleKey];
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) redirect("/login");
+
+  const profileResult = await db.query(
+    "select full_name, role, company_id, is_active from public.profiles where user_id = $1 limit 1",
+    [session.user.id],
+  );
+  const profile = profileResult.rows[0] as { full_name: string | null; role: string; company_id: string | null; is_active: boolean } | undefined;
+  if (!profile || !profile.is_active) redirect("/login?error=inactive");
+
+  let records: RecordRow[] = [];
+  if (profile.company_id && module === "customers") {
+    const result = await db.query("select id, name, email, phone, created_at from public.customers where company_id = $1 order by created_at desc limit 100", [profile.company_id]);
+    records = result.rows as RecordRow[];
+  } else if (profile.company_id && module === "suppliers") {
+    const result = await db.query("select id, name, email, phone, created_at from public.suppliers where company_id = $1 order by created_at desc limit 100", [profile.company_id]);
+    records = result.rows as RecordRow[];
+  } else if (profile.company_id && module === "products") {
+    const result = await db.query("select id, name, sku, unit, cost_price, sale_price, created_at from public.products where company_id = $1 and is_active = true order by created_at desc limit 100", [profile.company_id]);
+    records = result.rows as RecordRow[];
+  }
+
+  const operational = ["customers", "suppliers", "products"].includes(module);
+  const salesCanWrite = ["owner", "admin", "manager", "sales"].includes(profile.role);
+  let salesCustomers: { id: string; name: string }[] = [];
+  let salesProducts: { id: string; name: string; sku: string | null; sale_price: string | number }[] = [];
+  let quotes: { id: string; quote_number: string; status: string; customer_name: string | null; total: string | number; currency: string; created_at: string | Date }[] = [];
+  if (profile.company_id && module === "sales") {
+    const [customerResult, productResult, quoteResult] = await Promise.all([
+      db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
+      db.query("select id, name, sku, sale_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select q.id, q.quote_number, q.status, c.name as customer_name, q.total, q.currency, q.created_at from public.quotes q left join public.customers c on c.id = q.customer_id and c.company_id = q.company_id where q.company_id = $1 order by q.created_at desc limit 100", [profile.company_id]),
+    ]);
+    salesCustomers = customerResult.rows as typeof salesCustomers;
+    salesProducts = productResult.rows as typeof salesProducts;
+    quotes = quoteResult.rows as typeof quotes;
+  }
+  const inventoryCanWrite = ["owner", "admin", "manager", "warehouse"].includes(profile.role);
+  let inventoryProducts: { id: string; name: string; sku: string | null }[] = [];
+  let inventoryWarehouses: { id: string; name: string }[] = [];
+  let inventoryBalances: { product_id: string; product_name: string; sku: string | null; warehouse_name: string | null; quantity: string | number }[] = [];
+  if (profile.company_id && module === "inventory") {
+    const [productResult, warehouseResult, balanceResult] = await Promise.all([
+      db.query("select id, name, sku from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select id, name from public.warehouses where company_id = $1 order by name limit 200", [profile.company_id]),
+      db.query("select p.id as product_id, p.name as product_name, p.sku, w.name as warehouse_name, sum(case when sm.movement_type = 'in' then sm.quantity when sm.movement_type = 'out' then -sm.quantity else 0 end) as quantity from public.stock_movements sm join public.products p on p.id = sm.product_id and p.company_id = sm.company_id left join public.warehouses w on w.id = sm.warehouse_id and w.company_id = sm.company_id where sm.company_id = $1 group by p.id, p.name, p.sku, w.name order by p.name, w.name", [profile.company_id]),
+    ]);
+    inventoryProducts = productResult.rows as typeof inventoryProducts;
+    inventoryWarehouses = warehouseResult.rows as typeof inventoryWarehouses;
+    inventoryBalances = balanceResult.rows as typeof inventoryBalances;
+  }
+  const canWrite = ["owner", "admin", "manager"].includes(profile.role) || (["customers", "products"].includes(module) && profile.role === "sales");
+  return (
+    <main className="min-h-screen bg-slate-50 p-5 md:p-10">
+      <div className="mx-auto max-w-5xl">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <Link href="/dashboard" className="text-sm font-semibold text-blue-700">← Área de gestão</Link>
+            <h1 className="mt-3 text-3xl font-bold text-slate-900">{selected.icon} {selected.title}</h1>
+            <p className="mt-2 text-sm text-slate-600">{selected.description}</p>
+          </div>
+          <SignOutButton />
+        </header>
+
+        {!profile.company_id ? (
+          <section className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6">
+            <h2 className="font-semibold text-amber-950">Associação à empresa pendente</h2>
+            <p className="mt-2 text-sm text-amber-900">A conta está autenticada, mas ainda não tem uma empresa associada. Um administrador deve provisionar o perfil antes de ativar operações.</p>
+          </section>
+        ) : module === "inventory" ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Operação de inventário guardada com sucesso.</p>}
+            <InventoryPanel products={inventoryProducts} warehouses={inventoryWarehouses} balances={inventoryBalances} canWrite={inventoryCanWrite} />
+          </>
+        ) : module === "sales" ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Cotação guardada com sucesso.</p>}
+            <SalesPanel customers={salesCustomers} products={salesProducts} canWrite={salesCanWrite} />
+            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-slate-900">Histórico de cotações</h2>
+              {quotes.length === 0 ? <p className="mt-4 text-sm text-slate-500">Ainda não existem cotações nesta empresa.</p> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">N.º</th><th className="py-3 pr-4">Cliente</th><th className="py-3 pr-4">Estado</th><th className="py-3 pr-4">Data</th><th className="py-3 text-right">Total</th></tr></thead><tbody className="divide-y divide-slate-100">{quotes.map((quote) => <tr key={quote.id}><td className="py-3 pr-4 font-medium text-slate-900">{quote.quote_number}</td><td className="py-3 pr-4">{quote.customer_name || "Cliente removido"}</td><td className="py-3 pr-4 capitalize">{quote.status === "draft" ? "Rascunho" : quote.status}</td><td className="py-3 pr-4">{new Date(quote.created_at).toLocaleDateString("pt-AO")}</td><td className="py-3 text-right font-semibold">{Number(quote.total).toLocaleString("pt-AO", { minimumFractionDigits: 2 })} {quote.currency}</td></tr>)}</tbody></table></div>}
+            </section>
+          </>
+        ) : operational ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Registo criado com sucesso.</p>}
+            <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-slate-900">Novo registo</h2>
+              {!canWrite && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">O seu perfil não tem permissão para criar registos neste módulo. Contacte o administrador da empresa.</p>}
+              {canWrite && <>
+              {module === "customers" && <form action={createCustomer} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <Field name="name" label="Nome do cliente" required />
+                <Field name="email" label="E-mail" type="email" />
+                <Field name="phone" label="Telefone / WhatsApp" />
+                <Field name="tax_number" label="NIF" />
+                <Field name="address" label="Morada" />
+                <Field name="notes" label="Observações" />
+                <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:col-span-2">Guardar cliente</button>
+              </form>}
+              {module === "suppliers" && <form action={createSupplier} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <Field name="name" label="Nome do fornecedor" required />
+                <Field name="email" label="E-mail" type="email" />
+                <Field name="phone" label="Telefone" />
+                <Field name="tax_number" label="NIF" />
+                <Field name="address" label="Morada" />
+                <Field name="notes" label="Observações" />
+                <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:col-span-2">Guardar fornecedor</button>
+              </form>}
+              {module === "products" && <form action={createProduct} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <Field name="name" label="Nome do produto / serviço" required />
+                <Field name="sku" label="Referência / SKU" />
+                <Field name="category" label="Categoria" />
+                <Field name="unit" label="Unidade (un, kg, m...)" defaultValue="un" required />
+                <Field name="cost_price" label="Preço de custo (AOA)" type="number" step="0.01" defaultValue="0" />
+                <Field name="sale_price" label="Preço de venda (AOA)" type="number" step="0.01" defaultValue="0" />
+                <div className="sm:col-span-2"><Field name="description" label="Descrição" /></div>
+                <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:col-span-2">Guardar produto</button>
+              </form>}
+              </>}
+            </section>
+
+            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold text-slate-900">Registos existentes</h2>
+                <span className="text-xs text-slate-500">Até 100 registos recentes</span>
+              </div>
+              {records.length === 0 ? <p className="mt-4 text-sm text-slate-500">Ainda não existem registos nesta empresa.</p> : (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[520px] text-left text-sm">
+                    <thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">Nome</th><th className="py-3 pr-4">{module === "products" ? "Referência" : "E-mail"}</th><th className="py-3 pr-4">{module === "products" ? "Preço venda" : "Telefone"}</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">{records.map((record) => <tr key={record.id}><td className="py-3 pr-4 font-medium text-slate-900">{record.name}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? record.sku || "—" : record.email || "—"}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? `${Number(record.sale_price || 0).toLocaleString("pt-AO")} AOA` : record.phone || "—"}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        ) : (
+          <section className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6">
+            <h2 className="font-semibold text-amber-950">Módulo em preparação</h2>
+            <p className="mt-2 text-sm leading-6 text-amber-900">A navegação está disponível, mas as operações ainda não foram ativadas. Estamos a concluir as regras de negócio, os fluxos de aprovação e os testes de segurança antes de permitir movimentos de stock, encomendas e lançamentos financeiros.</p>
+          </section>
+        )}
+
+        <nav aria-label="Módulos do ERP" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Object.entries(modules).map(([key, item]) => <Link key={key} href={`/dashboard/${key}`} aria-current={key === module ? "page" : undefined} className={`rounded-xl border p-4 transition hover:border-blue-300 hover:bg-blue-50 ${key === module ? "border-blue-400 bg-blue-50" : "border-slate-200 bg-white"}`}>
+            <span className="text-lg">{item.icon}</span><span className="mt-2 block font-semibold text-slate-900">{item.title}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{item.description}</span>
+          </Link>)}
+        </nav>
+      </div>
+    </main>
+  );
+}
+
+function Field({ name, label, type = "text", required = false, defaultValue, step }: { name: string; label: string; type?: string; required?: boolean; defaultValue?: string; step?: string }) {
+  return <label className="grid gap-1 text-sm font-medium text-slate-700">{label}<input name={name} type={type} required={required} defaultValue={defaultValue} step={step} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" /></label>;
+}
