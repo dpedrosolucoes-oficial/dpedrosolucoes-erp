@@ -192,3 +192,86 @@ export async function createStockMovement(formData: FormData) {
   revalidatePath("/dashboard/inventory");
   redirect("/dashboard/inventory?saved=1");
 }
+
+
+const quoteSchema = z.object({
+  customer_id: z.string().uuid(),
+  items: z.array(z.object({
+    product_id: z.string().uuid(),
+    quantity: z.coerce.number().positive().max(999999999),
+  })).min(1).max(50),
+  tax_rate: z.coerce.number().min(0).max(100),
+  valid_until: z.string().max(10),
+  notes: z.string().trim().max(2000),
+});
+
+export async function createQuote(formData: FormData) {
+  let rawItems: unknown;
+  try {
+    rawItems = JSON.parse(String(formData.get("items") || "[]"));
+  } catch {
+    throw new Error("A lista de artigos da cotação é inválida.");
+  }
+  const input = quoteSchema.safeParse({
+    customer_id: formData.get("customer_id"),
+    items: rawItems,
+    tax_rate: formData.get("tax_rate") || 0,
+    valid_until: formData.get("valid_until") || "",
+    notes: formData.get("notes") || "",
+  });
+  if (!input.success) throw new Error("Dados da cotação inválidos. Confirme o cliente, artigos e quantidades.");
+
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "sales"]);
+  const client = await db.connect();
+  try {
+    await client.query("begin");
+    const customer = await client.query(
+      "select id from public.customers where id = $1 and company_id = $2",
+      [input.data.customer_id, companyId],
+    );
+    if (customer.rowCount !== 1) throw new Error("O cliente selecionado não pertence à sua empresa.");
+
+    const productIds = [...new Set(input.data.items.map((item) => item.product_id))];
+    const productsResult = await client.query(
+      "select id, name, sale_price from public.products where company_id = $1 and is_active = true and id = any($2::uuid[])",
+      [companyId, productIds],
+    );
+    const products = new Map(productsResult.rows.map((row: { id: string; name: string; sale_price: string | number }) => [row.id, row]));
+    if (products.size !== productIds.length) throw new Error("Um ou mais produtos não existem ou não pertencem à sua empresa.");
+
+    const lines = input.data.items.map((item) => {
+      const product = products.get(item.product_id)!;
+      const unitPrice = Number(product.sale_price);
+      const lineTotal = Math.round((unitPrice * item.quantity + Number.EPSILON) * 100) / 100;
+      return { productId: item.product_id, description: product.name as string, quantity: item.quantity, unitPrice, lineTotal };
+    });
+    const subtotal = Math.round(lines.reduce((sum, line) => sum + line.lineTotal, 0) * 100) / 100;
+    const taxTotal = Math.round(subtotal * input.data.tax_rate) / 100;
+    const total = Math.round((subtotal + taxTotal) * 100) / 100;
+    const quoteNumber = `COT-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+
+    const quoteResult = await client.query(
+      "insert into public.quotes (company_id, customer_id, quote_number, currency, subtotal, tax_total, total, valid_until, notes, created_by) values ($1,$2,$3,'AOA',$4,$5,$6,nullif($7,'')::date,$8,$9) returning id",
+      [companyId, input.data.customer_id, quoteNumber, subtotal, taxTotal, total, input.data.valid_until, input.data.notes || null, userId],
+    );
+    const quoteId = quoteResult.rows[0].id as string;
+    for (const line of lines) {
+      await client.query(
+        "insert into public.quote_items (quote_id, product_id, description, quantity, unit_price) values ($1,$2,$3,$4,$5)",
+        [quoteId, line.productId, line.description, line.quantity, line.unitPrice],
+      );
+    }
+    await client.query(
+      "insert into public.audit_logs (company_id, actor_user_id, action, entity_type, entity_id, metadata) values ($1,$2,'create','quote',$3,$4::jsonb)",
+      [companyId, userId, quoteId, JSON.stringify({ quote_number: quoteNumber, subtotal, tax_total: taxTotal, total, items_count: lines.length })],
+    );
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+  revalidatePath("/dashboard/sales");
+  redirect("/dashboard/sales?saved=1");
+}
