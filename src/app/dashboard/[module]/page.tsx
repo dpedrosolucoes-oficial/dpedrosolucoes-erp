@@ -4,9 +4,11 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
-import { createCustomer, createProduct, createSupplier } from "./actions";
+import { createCustomer, createProduct, createSupplier, createPurchaseOrder, createFinanceTransaction } from "./actions";
 import { InventoryPanel } from "./inventory-panel";
 import { SalesPanel } from "./sales-panel";
+import { PurchasesPanel } from "./purchases-panel";
+import { FinancePanel } from "./finance-panel";
 
 const modules = {
   customers: { title: "Clientes", description: "Registo e acompanhamento da carteira de clientes.", icon: "👥" },
@@ -79,6 +81,31 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
     inventoryWarehouses = warehouseResult.rows as typeof inventoryWarehouses;
     inventoryBalances = balanceResult.rows as typeof inventoryBalances;
   }
+  const purchasingCanWrite = ["owner", "admin", "manager", "purchasing"].includes(profile.role);
+  let purchaseSuppliers: { id: string; name: string }[] = [];
+  let purchaseProducts: { id: string; name: string; sku: string | null; cost_price: string | number }[] = [];
+  let purchaseOrders: { id: string; order_number: string; supplier_name: string | null; status: string; total: string | number; currency: string; order_date: string | Date; expected_date: string | Date | null }[] = [];
+  if (profile.company_id && module === "purchases") {
+    const [supplierResult, productResult, orderResult] = await Promise.all([
+      db.query("select id, name from public.suppliers where company_id = $1 order by name limit 500", [profile.company_id]),
+      db.query("select id, name, sku, cost_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select po.id, po.order_number, po.status, po.total, po.currency, po.order_date, po.expected_date, s.name as supplier_name from public.purchase_orders po left join public.suppliers s on s.id = po.supplier_id and s.company_id = po.company_id where po.company_id = $1 order by po.created_at desc limit 100", [profile.company_id]),
+    ]);
+    purchaseSuppliers = supplierResult.rows as typeof purchaseSuppliers;
+    purchaseProducts = productResult.rows as typeof purchaseProducts;
+    purchaseOrders = orderResult.rows as typeof purchaseOrders;
+  }
+  const financeCanWrite = ["owner", "admin", "manager", "finance"].includes(profile.role);
+  let financeTransactions: { id: string; transaction_type: string; category: string; description: string; amount: string | number; currency: string; payment_method: string | null; transaction_date: string | Date; status: string }[] = [];
+  let financeSummary = { income: 0, expense: 0 };
+  if (profile.company_id && module === "finance") {
+    const [transactionResult, summaryResult] = await Promise.all([
+      db.query("select id, transaction_type, category, description, amount, currency, payment_method, transaction_date, status from public.finance_transactions where company_id = $1 order by transaction_date desc, created_at desc limit 100", [profile.company_id]),
+      db.query("select coalesce(sum(amount) filter (where transaction_type = 'income' and status = 'posted'),0) as income, coalesce(sum(amount) filter (where transaction_type = 'expense' and status = 'posted'),0) as expense from public.finance_transactions where company_id = $1", [profile.company_id]),
+    ]);
+    financeTransactions = transactionResult.rows as typeof financeTransactions;
+    financeSummary = { income: Number(summaryResult.rows[0]?.income ?? 0), expense: Number(summaryResult.rows[0]?.expense ?? 0) };
+  }
   const canWrite = ["owner", "admin", "manager"].includes(profile.role) || (["customers", "products"].includes(module) && profile.role === "sales");
   return (
     <main className="min-h-screen bg-slate-50 p-5 md:p-10">
@@ -110,6 +137,16 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
               <h2 className="text-lg font-semibold text-slate-900">Histórico de cotações</h2>
               {quotes.length === 0 ? <p className="mt-4 text-sm text-slate-500">Ainda não existem cotações nesta empresa.</p> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">N.º</th><th className="py-3 pr-4">Cliente</th><th className="py-3 pr-4">Estado</th><th className="py-3 pr-4">Data</th><th className="py-3 text-right">Total</th></tr></thead><tbody className="divide-y divide-slate-100">{quotes.map((quote) => <tr key={quote.id}><td className="py-3 pr-4 font-medium text-slate-900">{quote.quote_number}</td><td className="py-3 pr-4">{quote.customer_name || "Cliente removido"}</td><td className="py-3 pr-4 capitalize">{quote.status === "draft" ? "Rascunho" : quote.status}</td><td className="py-3 pr-4">{new Date(quote.created_at).toLocaleDateString("pt-AO")}</td><td className="py-3 text-right font-semibold">{Number(quote.total).toLocaleString("pt-AO", { minimumFractionDigits: 2 })} {quote.currency}</td></tr>)}</tbody></table></div>}
             </section>
+          </>
+        ) : module === "purchases" ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Encomenda de compra registada com sucesso.</p>}
+            <PurchasesPanel suppliers={purchaseSuppliers} products={purchaseProducts} orders={purchaseOrders} canWrite={purchasingCanWrite} action={createPurchaseOrder} />
+          </>
+        ) : module === "finance" ? (
+          <>
+            {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Movimento financeiro registado com sucesso.</p>}
+            <FinancePanel transactions={financeTransactions} summary={financeSummary} canWrite={financeCanWrite} action={createFinanceTransaction} />
           </>
         ) : operational ? (
           <>
