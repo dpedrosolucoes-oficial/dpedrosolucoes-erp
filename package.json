@@ -11,7 +11,7 @@
     "auth:migrate": "npx auth@latest migrate"
   },
   "dependencies": {
-    "better-auth": "^1.4.0",
+    "better-auth": "^1.6.0",
     "lucide-react": "^0.468.0",
     "next": "^15.5.4",
     "nodemailer": "^7.0.6",
