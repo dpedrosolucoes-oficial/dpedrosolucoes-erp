@@ -16,7 +16,7 @@ function safeVideoSource(item: MarketingMedia): string | null {
     const host = url.hostname.toLowerCase();
     if (item.provider === "youtube") {
       if (!["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"].includes(host)) return null;
-      const id = host === "youtu.be" ? url.pathname.split("/").filter(Boolean)[0] : url.searchParams.get("v") || url.pathname.split("/").filter(Boolean).at(-1);
+      const id = host === "youtu.be" ? url.pathname.split("/").filter(Boolean)[0] : url.searchParams.get("v") || url.pathname.split("/").filter(Boolean).slice(-1)[0];
       return id && /^[a-zA-Z0-9_-]{6,20}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
     }
     if (item.provider === "vimeo") {
