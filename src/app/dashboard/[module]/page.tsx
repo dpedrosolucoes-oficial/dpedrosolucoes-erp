@@ -119,6 +119,8 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   }
 
   const employeesCanWrite = ["owner", "admin", "manager"].includes(profile.role);
+  const payrollCanWrite = ["owner", "admin", "manager", "finance"].includes(profile.role);
+  const payrollCanPay = ["owner", "admin", "finance"].includes(profile.role);
   let employees: { id: string; employee_number: string; full_name: string; email: string | null; job_title: string | null; department: string | null; employment_status: string; base_salary: string | number; hire_date: string | Date | null }[] = [];
   let leaveRequests: {id:string;employee_name:string;leave_type:string;start_date:string|Date;end_date:string|Date;reason:string|null;status:string}[] = [];
   let payrollRuns: {id:string;period_month:string|Date;status:string;employee_count:number|string;total:string|number}[] = [];
@@ -205,7 +207,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
         ) : module === "employees" ? (
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Colaborador registado com sucesso.</p>}
-            <EmployeesPanel employees={employees} leaves={leaveRequests} payrollRuns={payrollRuns} canWrite={employeesCanWrite} action={createEmployee} updateAction={updateEmployeeStatus} leaveAction={createLeaveRequest} reviewLeaveAction={reviewLeaveRequest} payrollAction={savePayrollItem} approvePayrollAction={approvePayrollRun} payPayrollAction={payPayrollRun} />
+            <EmployeesPanel employees={employees} leaves={leaveRequests} payrollRuns={payrollRuns} canWrite={employeesCanWrite} canPayroll={payrollCanWrite} canPay={payrollCanPay} action={createEmployee} updateAction={updateEmployeeStatus} leaveAction={createLeaveRequest} reviewLeaveAction={reviewLeaveRequest} payrollAction={savePayrollItem} approvePayrollAction={approvePayrollRun} payPayrollAction={payPayrollRun} />
           </>
         ) : module === "invoicing" ? (
           <>
