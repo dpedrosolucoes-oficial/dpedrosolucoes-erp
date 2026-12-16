@@ -90,7 +90,7 @@ export async function importSupplierCatalogCsv(formData: FormData) {
          name=x.name, category=x.category, unit=x.unit, cost_price=x.cost_price,
          sale_price=round(x.cost_price*1.25,2), currency=x.currency, markup_percent=25,
          supplier_id=x.supplier_id, source_document=x.source_document, pricing_basis=x.pricing_basis,
-         price_is_estimate=x.price_is_estimate, is_active=true, updated_at=now()
+         price_is_estimate=x.price_is_estimate, is_active=true
        from jsonb_to_recordset($2::jsonb) as x(
          supplier_id uuid, sku text, name text, category text, unit text, cost_price numeric,
          currency text, source_document text, pricing_basis text, price_is_estimate boolean
