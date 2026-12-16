@@ -363,9 +363,10 @@ export async function createPurchaseOrder(formData: FormData) {
     await client.query("begin");
     const supplier = await client.query("select id from public.suppliers where id = $1 and company_id = $2", [input.data.supplier_id, companyId]);
     if (supplier.rowCount !== 1) throw new Error("O fornecedor selecionado não pertence à sua empresa.");
-    const productResult = await client.query("select id, name, cost_price, currency from public.products where id = $1 and company_id = $2 and is_active = true", [input.data.product_id, companyId]);
+    const productResult = await client.query("select id, name, cost_price, currency, supplier_id from public.products where id = $1 and company_id = $2 and is_active = true", [input.data.product_id, companyId]);
     if (productResult.rowCount !== 1) throw new Error("O produto selecionado não pertence à sua empresa.");
-    const product = productResult.rows[0] as { id: string; name: string; cost_price: string | number; currency: string };
+    const product = productResult.rows[0] as { id: string; name: string; cost_price: string | number; currency: string; supplier_id: string | null };
+    if (product.supplier_id && product.supplier_id !== input.data.supplier_id) throw new Error("O fornecedor selecionado não corresponde ao fornecedor principal deste produto.");
     const unitCost = Number(product.cost_price);
     const subtotal = Math.round(unitCost * input.data.quantity * 100) / 100;
     const orderNumber = `COMP-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
