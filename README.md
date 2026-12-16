@@ -95,3 +95,13 @@ O website apresenta vídeos publicados na secção de publicidade. A gestão é 
 - `/dashboard/settings`: consulta do perfil empresarial associado e lista de preparação para produção.
 
 Os novos percursos utilizam os caminhos de imagem definidos em `public/images/README.md`. Os ficheiros fotográficos não foram inventados nem substituídos por imagens de instalações não verificadas; devem ser fornecidos ou aprovados pela empresa antes da publicação.
+
+
+## CRM e oportunidades comerciais
+
+- `/dashboard/crm`: área CRM para consultar pedidos de cotação recebidos pelo website e a carteira de clientes.
+- Pesquisa por referência, nome, empresa, email, telefone e NIF.
+- Indicadores de pedidos recebidos, pendentes, em análise e com cotação enviada.
+- Ações de contacto por WhatsApp ou email abrem a aplicação correspondente; não enviam mensagens automaticamente.
+- Alteração de estado dos pedidos usa a ação existente, com validação de perfil, associação à empresa e registo de auditoria.
+- A consulta é sempre limitada ao `company_id` do utilizador autenticado.
