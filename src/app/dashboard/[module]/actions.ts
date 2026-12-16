@@ -24,10 +24,10 @@ const supplierSchema = z.object({
   address: z.string().trim().max(500),
   notes: z.string().trim().max(2000),
   country: z.string().trim().max(100),
-  website: z.string().trim().url().max(500).or(z.literal("")),
+  website: z.string().trim().url().max(500).refine((value) => value.startsWith("https://"), "O website deve utilizar HTTPS.").or(z.literal("")),
   product_categories: z.array(z.string().trim().min(1).max(80)).max(30),
   partnership_status: z.enum(["prospect", "contacted", "qualified", "negotiation", "active", "inactive", "blocked"]),
-  next_follow_up_at: z.string().max(10),
+  next_follow_up_at: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).or(z.literal("")),
 });
 
 const productSchema = z.object({
