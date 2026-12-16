@@ -7,14 +7,17 @@ export const metadata = {
   description: "Explore as categorias de produtos e serviços da D.PEDRO SOLUÇÕES e solicite uma cotação.",
 };
 
+type CatalogProductRow = { sku:string|null; name:string; category:string|null; description:string|null; unit:string; sale_price:string|number; currency:string; price_is_estimate:boolean; pricing_basis:string|null };
+type CatalogServiceRow = { service_code:string|null; name:string; category:string; description:string|null; unit:string; sale_price:string|number|null; currency:string };
+
 export default async function CatalogoPage() {
   const companyId = process.env.PUBLIC_CATALOG_COMPANY_ID || (await db.query("select id from public.companies where trade_name = $1 limit 1", ["D.PEDRO SOLUÇÕES"])).rows[0]?.id;
   const [productsResult, servicesResult] = companyId ? await Promise.all([
-    db.query("select sku,name,category,description,unit,sale_price,currency,price_is_estimate,pricing_basis from public.products where company_id=$1 and is_active=true order by category,name limit 1000", [companyId]),
-    db.query("select service_code,name,category,description,unit,sale_price,currency from public.services where company_id=$1 and is_active=true order by category,name limit 300", [companyId]),
+    db.query<CatalogProductRow>("select sku,name,category,description,unit,sale_price,currency,price_is_estimate,pricing_basis from public.products where company_id=$1 and is_active=true order by category,name limit 1000", [companyId]),
+    db.query<CatalogServiceRow>("select service_code,name,category,description,unit,sale_price,currency from public.services where company_id=$1 and is_active=true order by category,name limit 300", [companyId]),
   ]) : [{rows:[]},{rows:[]}];
-  const catalogProducts = productsResult.rows.map((item: any) => ({ id: item.sku || item.name, name: item.name, category: item.category || "Produtos", description: item.description || item.pricing_basis || "Produto disponível mediante consulta comercial.", icon: "📦", salePrice: Number(item.sale_price), currency: item.currency || "AOA", priceIsEstimate: Boolean(item.price_is_estimate), pricingBasis: item.pricing_basis || "" }));
-  const catalogServices = servicesResult.rows.map((item: any) => ({ id: item.service_code || item.name, name: item.name, category: item.category || "Serviços", description: item.description || "Serviço sob orçamento.", icon: "🛠️", salePrice: item.sale_price === null ? null : Number(item.sale_price), currency: item.currency || "AOA", priceIsEstimate: true, pricingBasis: "Preço final calculado após levantamento de custos." }));
+  const catalogProducts = productsResult.rows.map((item) => ({ id: item.sku || item.name, name: item.name, category: item.category || "Produtos", description: item.description || item.pricing_basis || "Produto disponível mediante consulta comercial.", icon: "📦", salePrice: Number(item.sale_price), currency: item.currency || "AOA", priceIsEstimate: Boolean(item.price_is_estimate), pricingBasis: item.pricing_basis || "" }));
+  const catalogServices = servicesResult.rows.map((item) => ({ id: item.service_code || item.name, name: item.name, category: item.category || "Serviços", description: item.description || "Serviço sob orçamento.", icon: "🛠️", salePrice: item.sale_price === null ? null : Number(item.sale_price), currency: item.currency || "AOA", priceIsEstimate: true, pricingBasis: "Preço final calculado após levantamento de custos." }));
   return (
     <main className="min-h-screen bg-[#f4f7fb] text-slate-900">
       <header className="border-b border-slate-200 bg-white">
