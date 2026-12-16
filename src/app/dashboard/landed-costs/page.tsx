@@ -72,7 +72,6 @@ export default async function LandedCostsPage() {
     groups.set(row.shipment_id, group);
   }
   const shipments = Array.from(groups.values());
-  const fmt = (value: string | null) => value ? new Intl.DateTimeFormat("pt-AO").format(new Date(value)) : "—";
 
   return <main className="min-h-screen bg-slate-50 text-slate-900">
     <header className="border-b border-slate-200 bg-white">
