@@ -57,6 +57,7 @@ Migrações registadas no Supabase:
 - `018_project_management_complete`
 - `019_supplier_catalogs_and_25_percent_pricing`
 - `020_service_items_in_sales_and_invoicing`
+- `021_fixed_25_percent_markup_policy`
 
 A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
 
