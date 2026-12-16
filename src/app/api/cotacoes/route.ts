@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
-  const companyId = process.env.PUBLIC_CATALOG_COMPANY_ID;
+  const companyId = process.env.PUBLIC_CATALOG_COMPANY_ID || (await db.query<{id:string}>("select id from public.companies where trade_name=$1 limit 1", ["D.PEDRO SOLUÇÕES"])).rows[0]?.id;
   if (!companyId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(companyId)) {
     return NextResponse.json({ error: "O catálogo ainda não está associado à empresa. Contacte a equipa comercial." }, { status: 503 });
   }
@@ -48,12 +48,23 @@ export async function POST(request: Request) {
       [companyId, reference, data.nome, data.empresa, data.nif || null, data.email, data.telefone, data.observacoes || null],
     );
     const quotationId = result.rows[0].id;
+    const requestedCodes = [...new Set(data.items.map((item) => item.productId))];
+    const catalogResult = await client.query<{code:string;name:string}>(
+      `select sku as code, name from public.products where company_id=$1 and is_active=true and sku=any($2::text[])
+       union all
+       select service_code as code, name from public.services where company_id=$1 and is_active=true and service_code=any($2::text[])`,
+      [companyId, requestedCodes],
+    );
+    const catalogItems = new Map(catalogResult.rows.map((item) => [item.code, item.name]));
+    if (catalogItems.size !== requestedCodes.length) throw new Error("Um ou mais artigos já não estão disponíveis no catálogo.");
     for (const item of data.items) {
+      const canonicalName = catalogItems.get(item.productId);
+      if (!canonicalName) throw new Error("Artigo não encontrado.");
       await client.query(
         `insert into public.quotation_request_items
           (quotation_id, product_code, product_name, quantity)
          values ($1, $2, $3, $4)`,
-        [quotationId, item.productId, item.productName, item.quantity],
+        [quotationId, item.productId, canonicalName, item.quantity],
       );
     }
     await client.query("commit");
