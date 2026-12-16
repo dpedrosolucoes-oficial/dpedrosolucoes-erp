@@ -108,7 +108,8 @@ export async function importSupplierCatalogCsv(formData: FormData) {
          supplier_id uuid, sku text, name text, category text, unit text, cost_price numeric,
          currency text, source_document text, pricing_basis text, price_is_estimate boolean
        )
-       where not exists(select 1 from public.products p where p.company_id=$1 and p.sku=x.sku)`,
+       where not exists(select 1 from public.products p where p.company_id=$1 and p.sku=x.sku)
+       on conflict (company_id,sku) where sku is not null do nothing`,
       [profile.company_id,JSON.stringify(payload)],
     );
     inserted = insertResult.rowCount ?? 0;
