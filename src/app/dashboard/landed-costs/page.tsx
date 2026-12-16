@@ -40,7 +40,7 @@ export default async function LandedCostsPage({ searchParams }: { searchParams: 
   const { companyId } = await companyContext();
   const result = await db.query(
     `with lines as (
-       select sh.id shipment_id, sh.shipment_reference, sh.status shipment_status,
+       select sh.id shipment_id, sh.shipment_reference, sh.status shipment_status, lr.id review_id, lr.approved_at,
          sh.currency::text shipment_currency, po.currency::text order_currency,
          po.order_number, coalesce(s.name, 'Fornecedor não indicado') supplier_name,
          sh.origin_country, sh.destination_location,
