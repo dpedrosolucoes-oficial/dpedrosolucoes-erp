@@ -30,7 +30,7 @@ const modules = {
 } as const;
 
 type ModuleKey = keyof typeof modules;
-type RecordRow = { id: string; name: string; email?: string | null; phone?: string | null; sku?: string | null; unit?: string; cost_price?: string | number; sale_price?: string | number; created_at?: string | Date };
+type RecordRow = { id: string; name: string; email?: string | null; phone?: string | null; sku?: string | null; unit?: string; cost_price?: string | number; sale_price?: string | number; country?: string | null; partnership_status?: string; next_follow_up_at?: string | null; created_at?: string | Date };
 
 export default async function ModulePage({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { module } = await params;
@@ -72,7 +72,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
     const result = await db.query("select id, name, email, phone, created_at from public.customers where company_id = $1 order by created_at desc limit 100", [profile.company_id]);
     records = result.rows as RecordRow[];
   } else if (profile.company_id && module === "suppliers") {
-    const result = await db.query("select id, name, email, phone, created_at from public.suppliers where company_id = $1 order by created_at desc limit 100", [profile.company_id]);
+    const result = await db.query("select id, name, email, phone, country, partnership_status, next_follow_up_at, created_at from public.suppliers where company_id = $1 order by next_follow_up_at asc nulls last, created_at desc limit 100", [profile.company_id]);
     records = result.rows as RecordRow[];
   } else if (profile.company_id && module === "products") {
     const result = await db.query("select id, name, sku, unit, cost_price, sale_price, created_at from public.products where company_id = $1 and is_active = true order by created_at desc limit 100", [profile.company_id]);
@@ -296,12 +296,17 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
                 <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:col-span-2">Guardar cliente</button>
               </form>}
               {module === "suppliers" && <form action={createSupplier} className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Field name="name" label="Nome do fornecedor" required />
-                <Field name="email" label="E-mail" type="email" />
-                <Field name="phone" label="Telefone" />
-                <Field name="tax_number" label="NIF" />
+                <Field name="name" label="Nome do fornecedor / fábrica" required />
+                <Field name="country" label="País" defaultValue="Angola" />
+                <Field name="email" label="E-mail comercial" type="email" />
+                <Field name="phone" label="Telefone / WhatsApp" />
+                <Field name="website" label="Website (HTTPS)" type="url" />
+                <Field name="tax_number" label="NIF / identificação fiscal" />
                 <Field name="address" label="Morada" />
-                <Field name="notes" label="Observações" />
+                <Field name="product_categories" label="Categorias (separadas por vírgulas)" />
+                <label className="grid gap-1 text-sm font-medium text-slate-700">Estado da parceria<select name="partnership_status" defaultValue="prospect" className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option value="prospect">Potencial fornecedor</option><option value="contacted">Contactado</option><option value="qualified">Qualificado</option><option value="negotiation">Em negociação</option><option value="active">Fornecedor ativo</option><option value="inactive">Inativo</option><option value="blocked">Bloqueado</option></select></label>
+                <Field name="next_follow_up_at" label="Próximo acompanhamento" type="date" />
+                <div className="sm:col-span-2"><Field name="notes" label="Observações comerciais / condições" /></div>
                 <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:col-span-2">Guardar fornecedor</button>
               </form>}
               {module === "products" && <form action={createProduct} className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -325,8 +330,8 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
               {records.length === 0 ? <p className="mt-4 text-sm text-slate-500">Ainda não existem registos nesta empresa.</p> : (
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full min-w-[520px] text-left text-sm">
-                    <thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">Nome</th><th className="py-3 pr-4">{module === "products" ? "Referência" : "E-mail"}</th><th className="py-3 pr-4">{module === "products" ? "Preço venda" : "Telefone"}</th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">{records.map((record) => <tr key={record.id}><td className="py-3 pr-4 font-medium text-slate-900">{record.name}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? record.sku || "—" : record.email || "—"}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? `${Number(record.sale_price || 0).toLocaleString("pt-AO")} AOA` : record.phone || "—"}</td></tr>)}</tbody>
+                    <thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">Nome</th><th className="py-3 pr-4">{module === "products" ? "Referência" : module === "suppliers" ? "Estado comercial" : "E-mail"}</th><th className="py-3 pr-4">{module === "products" ? "Preço venda" : module === "suppliers" ? "Próximo contacto" : "Telefone"}</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">{records.map((record) => <tr key={record.id}><td className="py-3 pr-4 font-medium text-slate-900">{record.name}{module === "suppliers" && record.country ? <span className="mt-1 block text-xs font-normal text-slate-500">{record.country}</span> : null}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? record.sku || "—" : module === "suppliers" ? ({prospect:"Potencial",contacted:"Contactado",qualified:"Qualificado",negotiation:"Em negociação",active:"Ativo",inactive:"Inativo",blocked:"Bloqueado"}[record.partnership_status || "prospect"] || "Potencial") : record.email || "—"}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? `${Number(record.sale_price || 0).toLocaleString("pt-AO")} AOA` : module === "suppliers" ? record.next_follow_up_at ? new Date(record.next_follow_up_at).toLocaleDateString("pt-AO") : "Não agendado" : record.phone || "—"}</td></tr>)}</tbody>
                   </table>
                 </div>
               )}
