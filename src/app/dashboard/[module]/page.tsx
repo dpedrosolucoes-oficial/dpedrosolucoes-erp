@@ -257,6 +257,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
           <>
             {query.saved === "1" && <p role="status" className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Encomenda de compra registada com sucesso.</p>}
             <div className="mt-6"><Link href="/dashboard/supplier-offers" className="inline-flex items-center rounded-lg border border-orange-300 bg-orange-50 px-4 py-2.5 text-sm font-bold text-orange-800 hover:bg-orange-100">Comparar propostas de fornecedores →</Link><p className="mt-2 text-xs text-slate-500">Registe cotações internacionais, transporte, Incoterms, MOQ e prazos antes de aprovar uma compra.</p></div>
+            <div className="mt-6"><Link href="/dashboard/import-logistics" className="inline-flex items-center rounded-lg border border-orange-300 bg-orange-50 px-4 py-2.5 text-sm font-bold text-orange-800 hover:bg-orange-100">Acompanhar logística e importação →</Link><p className="mt-2 text-xs text-slate-500">Registe expedições, tracking, datas previstas e custos de transporte, seguro, alfândega e manuseamento.</p></div>
             <PurchasesPanel suppliers={purchaseSuppliers} products={purchaseProducts} orders={purchaseOrders} warehouses={purchaseWarehouses} canWrite={purchasingCanWrite} canReceive={purchaseReceiveCanWrite} action={createPurchaseOrder} receiveAction={receivePurchaseOrder} />
           </>
         ) : module === "finance" ? (
