@@ -1,5 +1,5 @@
 type Supplier = { id: string; name: string };
-type Product = { id: string; name: string; sku: string | null; cost_price: string | number };
+type Product = { id: string; name: string; sku: string | null; cost_price: string | number; currency:string };
 type Warehouse = { id:string; name:string };
 type Order = { id: string; order_number: string; supplier_name: string | null; status: string; total: string | number; currency: string; order_date: string | Date; expected_date: string | Date | null; product_name:string; quantity:string|number; received_quantity:string|number };
 export function PurchasesPanel({ suppliers, products, orders, warehouses, canWrite, canReceive, action, receiveAction }: {
@@ -16,7 +16,7 @@ export function PurchasesPanel({ suppliers, products, orders, warehouses, canWri
       {!canWrite && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">O seu perfil não tem permissão para registar compras.</p>}
       {canWrite && <form action={action} className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm font-medium text-slate-700">Fornecedor<select name="supplier_id" required disabled={!suppliers.length} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option value="">Selecionar fornecedor</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-        <label className="grid gap-1 text-sm font-medium text-slate-700">Produto<select name="product_id" required disabled={!products.length} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option value="">Selecionar produto</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name}{p.sku ? " · " + p.sku : ""} — {money(Number(p.cost_price))} AOA</option>)}</select></label>
+        <label className="grid gap-1 text-sm font-medium text-slate-700">Produto<select name="product_id" required disabled={!products.length} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option value="">Selecionar produto</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name}{p.sku ? " · " + p.sku : ""} — {new Intl.NumberFormat("pt-AO",{style:"currency",currency:p.currency||"AOA",minimumFractionDigits:2}).format(Number(p.cost_price))}</option>)}</select></label>
         <label className="grid gap-1 text-sm font-medium text-slate-700">Quantidade<input name="quantity" type="number" min="0.001" step="0.001" defaultValue="1" required className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>
         <label className="grid gap-1 text-sm font-medium text-slate-700">Data prevista<input name="expected_date" type="date" className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>
         <label className="grid gap-1 text-sm font-medium text-slate-700 sm:col-span-2">Observações<textarea name="notes" rows={2} maxLength={2000} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>
