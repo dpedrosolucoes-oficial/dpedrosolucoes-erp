@@ -16,6 +16,20 @@ const customerSchema = z.object({
   notes: z.string().trim().max(2000),
 });
 
+const supplierSchema = z.object({
+  name: z.string().trim().min(2).max(180),
+  email: z.string().trim().email().max(254).or(z.literal("")),
+  phone: z.string().trim().max(40),
+  tax_number: z.string().trim().max(80),
+  address: z.string().trim().max(500),
+  notes: z.string().trim().max(2000),
+  country: z.string().trim().max(100),
+  website: z.string().trim().url().max(500).or(z.literal("")),
+  product_categories: z.array(z.string().trim().min(1).max(80)).max(30),
+  partnership_status: z.enum(["prospect", "contacted", "qualified", "negotiation", "active", "inactive", "blocked"]),
+  next_follow_up_at: z.string().max(10),
+});
+
 const productSchema = z.object({
   sku: z.string().trim().max(80),
   name: z.string().trim().min(2).max(180),
@@ -84,21 +98,31 @@ export async function createCustomer(formData: FormData) {
 }
 
 export async function createSupplier(formData: FormData) {
-  const input = customerSchema.safeParse({
+  const input = supplierSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email") || "",
     phone: formData.get("phone") || "",
     tax_number: formData.get("tax_number") || "",
     address: formData.get("address") || "",
     notes: formData.get("notes") || "",
+    country: formData.get("country") || "",
+    website: formData.get("website") || "",
+    product_categories: String(formData.get("product_categories") || "").split(",").map((value) => value.trim()).filter(Boolean),
+    partnership_status: formData.get("partnership_status") || "prospect",
+    next_follow_up_at: formData.get("next_follow_up_at") || "",
   });
-  if (!input.success) throw new Error("Dados de fornecedor inválidos. Verifique os campos e tente novamente.");
+  if (!input.success) throw new Error("Dados de fornecedor inválidos. Verifique os contactos, website e categorias.");
 
   const { companyId, userId } = await requireCompany(["owner", "admin", "manager"]);
   await createAuditedRecord(
     companyId, userId, "supplier",
-    "insert into public.suppliers (company_id, name, email, phone, tax_number, address, notes) values ($1,$2,$3,$4,$5,$6,$7) returning id",
-    [companyId, input.data.name, input.data.email || null, input.data.phone || null, input.data.tax_number || null, input.data.address || null, input.data.notes || null],
+    `insert into public.suppliers
+      (company_id, name, email, phone, tax_number, address, notes, country, website, product_categories, partnership_status, next_follow_up_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id`,
+    [companyId, input.data.name, input.data.email || null, input.data.phone || null,
+      input.data.tax_number || null, input.data.address || null, input.data.notes || null,
+      input.data.country || null, input.data.website || null, input.data.product_categories,
+      input.data.partnership_status, input.data.next_follow_up_at || null],
   );
   revalidatePath("/dashboard/suppliers");
   redirect("/dashboard/suppliers?saved=1");
