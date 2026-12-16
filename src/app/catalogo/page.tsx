@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CatalogoClient } from "./catalogo-client";
 import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Catálogo | D.PEDRO SOLUÇÕES",
   description: "Explore as categorias de produtos e serviços da D.PEDRO SOLUÇÕES e solicite uma cotação.",
