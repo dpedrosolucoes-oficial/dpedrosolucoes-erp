@@ -33,7 +33,7 @@ npm run dev
 
 ## Estado da base de dados
 
-O projeto Supabase contém atualmente 29 tabelas no schema `public`. As 28 têm RLS ativado. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
+O projeto Supabase contém atualmente 31 tabelas no schema `public`, todas com RLS ativado. As tabelas de projetos e tarefas foram acrescentadas na migração `012_projects_and_tasks`. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
 
 Migrações registadas no Supabase:
 
@@ -46,6 +46,8 @@ Migrações registadas no Supabase:
 - `008_quotation_requests`
 - `009_public_quotation_tenant`
 - `010_hr_operational_extensions`
+- `011_marketing_media`
+- `012_projects_and_tasks`
 
 A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
 
@@ -75,7 +77,7 @@ Nunca colocar passwords, tokens, chaves ou ficheiros `.env` no GitHub ou nesta d
 
 ## Módulos existentes no código
 
-Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, finanças, relatórios, Recursos Humanos, faturação interna, contabilidade e biblioteca de vídeos publicitários. A presença de uma página ou tabela não equivale a validação funcional completa.
+Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, projetos e tarefas, finanças, relatórios, Recursos Humanos, faturação interna, contabilidade e biblioteca de vídeos publicitários. A presença de uma página ou tabela não equivale a validação funcional completa.
 
 
 ## Vídeos e publicidade
