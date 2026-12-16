@@ -105,3 +105,13 @@ Os novos percursos utilizam os caminhos de imagem definidos em `public/images/RE
 - Ações de contacto por WhatsApp ou email abrem a aplicação correspondente; não enviam mensagens automaticamente.
 - Alteração de estado dos pedidos usa a ação existente, com validação de perfil, associação à empresa e registo de auditoria.
 - A consulta é sempre limitada ao `company_id` do utilizador autenticado.
+
+
+## Propostas e comparação de fornecedores
+
+- `/dashboard/supplier-offers`: registo de propostas recebidas de fornecedores e comparação comercial.
+- Guarda moeda, preço unitário, quantidade, Incoterm, custo de transporte, prazo, MOQ, validade e notas de pagamento/garantia/certificação.
+- Calcula um valor indicativo de mercadoria + transporte na moeda da proposta; não converte moedas nem presume impostos, despacho, seguro ou custos locais.
+- A associação a fornecedor, produto e registos é validada no servidor e limitada à empresa autenticada.
+- Nova tabela `public.supplier_offers`, RLS ativo e sem políticas públicas; acesso feito pelo servidor autenticado.
+- A página está ligada ao módulo Compras e ao menu principal.
