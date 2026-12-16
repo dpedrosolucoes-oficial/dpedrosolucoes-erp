@@ -102,7 +102,6 @@ export default async function LandedCostsPage({ searchParams }: { searchParams: 
       </section> : shipments.map((items) => {
         const first = items[0];
         const total = Number(first.freight_cost) + Number(first.insurance_cost) + Number(first.customs_cost) + Number(first.local_handling_cost);
-        const currenciesMatch = first.shipment_currency === first.order_currency;
         return <section key={first.shipment_id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 p-5">
             <div><p className="text-xs font-bold uppercase tracking-wide text-orange-700">{first.shipment_reference} · {first.shipment_status}</p>
