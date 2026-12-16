@@ -2,21 +2,9 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 
-type Product = { id: string; name: string; category: string; description: string; icon: string };
-const products: Product[] = [
-  { id: "cam-ip", name: "Câmaras IP e videovigilância", category: "Segurança eletrónica", description: "Soluções de captação e monitorização de vídeo para espaços comerciais e empresariais.", icon: "📷" },
-  { id: "nvr", name: "Gravadores NVR e armazenamento", category: "Segurança eletrónica", description: "Equipamentos para gravação, gestão e armazenamento de imagens de segurança.", icon: "🎥" },
-  { id: "alarme", name: "Sistemas de alarme e deteção", category: "Segurança eletrónica", description: "Soluções de deteção e sinalização para proteção de instalações.", icon: "🚨" },
-  { id: "acesso", name: "Controlo de acesso", category: "Segurança eletrónica", description: "Equipamentos e sistemas para gestão de entradas e permissões.", icon: "🔐" },
-  { id: "redes", name: "Redes, cablagem e conectividade", category: "Infraestrutura e redes", description: "Componentes e infraestrutura para redes de dados e conectividade.", icon: "🌐" },
-  { id: "energia", name: "Energia e alimentação técnica", category: "Infraestrutura e redes", description: "Soluções de alimentação e continuidade para equipamentos e instalações.", icon: "🔋" },
-  { id: "instalacao", name: "Instalação e configuração", category: "Serviços", description: "Apoio técnico para instalação, configuração e colocação em funcionamento.", icon: "🛠️" },
-  { id: "manutencao", name: "Manutenção e assistência", category: "Serviços", description: "Acompanhamento técnico e manutenção de sistemas e equipamentos.", icon: "⚙️" },
-  { id: "consultoria", name: "Consultoria e projetos", category: "Serviços", description: "Levantamento de necessidades e preparação de soluções à medida.", icon: "📐" },
-];
-const categories = ["Todas", ...Array.from(new Set(products.map((product) => product.category)))];
-
-export function CatalogoClient() {
+type Product = { id: string; name: string; category: string; description: string; icon: string; salePrice?: number | null; currency?: string; priceIsEstimate?: boolean; pricingBasis?: string };
+export function CatalogoClient({ products }: { products: Product[] }) {
+  const categories = ["Todas", ...Array.from(new Set(products.map((product) => product.category)))];
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Todas");
   const [selected, setSelected] = useState<Record<string, number>>({});
@@ -95,6 +83,10 @@ export function CatalogoClient() {
             <p className="mt-5 text-[10px] font-bold uppercase tracking-wider text-blue-700">{product.category}</p>
             <h3 className="mt-1 text-base font-bold text-[#12243a]">{product.name}</h3>
             <p className="mt-2 flex-1 text-xs leading-6 text-slate-500">{product.description}</p>
+            <div className="mt-3 rounded-lg bg-slate-50 p-3">
+              <p className="text-sm font-bold text-[#12243a]">{product.salePrice === null || product.salePrice === undefined ? "Preço sob orçamento" : new Intl.NumberFormat("pt-AO",{style:"currency",currency:product.currency || "AOA",maximumFractionDigits:2}).format(product.salePrice)}</p>
+              {product.priceIsEstimate && <p className="mt-1 text-[10px] leading-4 text-amber-700">Preço de referência · confirmar encargos, transporte e disponibilidade.</p>}
+            </div>
             <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
               <span className="text-xs font-medium text-slate-500">{selected[product.id] ? `${selected[product.id]} selecionado(s)` : "Adicionar ao pedido"}</span>
               <div className="flex items-center gap-2">
