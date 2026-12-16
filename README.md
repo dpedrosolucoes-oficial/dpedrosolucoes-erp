@@ -145,3 +145,12 @@ Os novos percursos utilizam os caminhos de imagem definidos em `public/images/RE
 - Registo de metadados, caminho relativo no armazenamento privado, notas e utilizador responsável; operações limitadas à empresa e registadas em auditoria.
 - A tabela `public.import_shipment_documents` já existe com RLS ativo e sem políticas públicas.
 - **Limitação atual:** esta página associa referências e caminhos de ficheiros existentes; não executa ainda upload binário. A ativação do carregamento e de links temporários depende de configurar um bucket privado e as respetivas permissões.
+
+
+## Receção de mercadorias e controlo de qualidade
+
+- `/dashboard/goods-receipts`: página de receção ligada às linhas pendentes de encomendas de compra.
+- Regista guia de receção, quantidade, data, armazém, referência da guia do fornecedor, responsável, condição (conforme, danificada ou quarentena) e observações.
+- Usa a função transacional `public.register_goods_receipt` e as tabelas existentes `goods_receipts` e `goods_receipt_items`; não cria um segundo fluxo paralelo de receção.
+- A página consulta as linhas pendentes e o histórico por empresa; o stock é atualizado pela rotina de receção existente.
+- A migração 016 reforça índices e RLS na tabela de receções. A separação de custos de importação por SKU e custo landed continua como etapa posterior.
