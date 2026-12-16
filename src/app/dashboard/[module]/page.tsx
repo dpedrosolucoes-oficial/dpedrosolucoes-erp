@@ -329,7 +329,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
                 <Field name="cost_price" label="Preço de custo na moeda de origem" type="number" step="0.01" defaultValue="0" />
                 <label className="grid gap-1 text-sm font-medium text-slate-700">Moeda<select name="currency" defaultValue="AOA" className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option>AOA</option><option>USD</option><option>EUR</option><option>CNY</option><option>TRY</option><option>ZAR</option></select></label>
                 <label className="grid gap-1 text-sm font-medium text-slate-700">Fornecedor<select name="supplier_id" className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option value="">Sem fornecedor associado</option>{productSuppliers.map((supplier)=><option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></label>
-                <Field name="markup_percent" label="Acréscimo comercial (%)" type="number" step="0.01" defaultValue="25" />
+                <input type="hidden" name="markup_percent" value="25" />
                 <Field name="source_document" label="Documento de origem" />
                 <Field name="pricing_basis" label="Base do preço / Incoterm / encargos" />
                 <div className="sm:col-span-2"><Field name="description" label="Descrição" /></div>
