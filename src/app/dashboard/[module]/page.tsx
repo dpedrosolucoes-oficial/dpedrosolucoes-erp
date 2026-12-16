@@ -31,6 +31,7 @@ const modules = {
 
 type ModuleKey = keyof typeof modules;
 type RecordRow = { id: string; name: string; email?: string | null; phone?: string | null; sku?: string | null; unit?: string; cost_price?: string | number; sale_price?: string | number; country?: string | null; partnership_status?: string; next_follow_up_at?: string | null; created_at?: string | Date };
+const supplierStatusLabels: Record<string, string> = { prospect: "Potencial", contacted: "Contactado", qualified: "Qualificado", negotiation: "Em negociação", active: "Ativo", inactive: "Inativo", blocked: "Bloqueado" };
 
 export default async function ModulePage({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { module } = await params;
@@ -331,7 +332,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full min-w-[520px] text-left text-sm">
                     <thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">Nome</th><th className="py-3 pr-4">{module === "products" ? "Referência" : module === "suppliers" ? "Estado comercial" : "E-mail"}</th><th className="py-3 pr-4">{module === "products" ? "Preço venda" : module === "suppliers" ? "Próximo contacto" : "Telefone"}</th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">{records.map((record) => <tr key={record.id}><td className="py-3 pr-4 font-medium text-slate-900">{record.name}{module === "suppliers" && record.country ? <span className="mt-1 block text-xs font-normal text-slate-500">{record.country}</span> : null}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? record.sku || "—" : module === "suppliers" ? ({prospect:"Potencial",contacted:"Contactado",qualified:"Qualificado",negotiation:"Em negociação",active:"Ativo",inactive:"Inativo",blocked:"Bloqueado"}[record.partnership_status || "prospect"] || "Potencial") : record.email || "—"}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? `${Number(record.sale_price || 0).toLocaleString("pt-AO")} AOA` : module === "suppliers" ? record.next_follow_up_at ? new Date(record.next_follow_up_at).toLocaleDateString("pt-AO") : "Não agendado" : record.phone || "—"}</td></tr>)}</tbody>
+                    <tbody className="divide-y divide-slate-100">{records.map((record) => <tr key={record.id}><td className="py-3 pr-4 font-medium text-slate-900">{record.name}{module === "suppliers" && record.country ? <span className="mt-1 block text-xs font-normal text-slate-500">{record.country}</span> : null}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? record.sku || "—" : module === "suppliers" ? supplierStatusLabels[record.partnership_status || "prospect"] || "Potencial" : record.email || "—"}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? `${Number(record.sale_price || 0).toLocaleString("pt-AO")} AOA` : module === "suppliers" ? record.next_follow_up_at ? new Date(record.next_follow_up_at).toLocaleDateString("pt-AO") : "Não agendado" : record.phone || "—"}</td></tr>)}</tbody>
                   </table>
                 </div>
               )}
