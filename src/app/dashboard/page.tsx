@@ -9,6 +9,7 @@ import { ModuleWorkspace } from "./module-workspace";
 const modules = [
   { href: "/dashboard/contacts", title: "Contactos", description: "Gestão centralizada de clientes, empresas e fornecedores.", icon: "📇", group: "Comercial" as const, keywords: "CRM contactos empresas clientes fornecedores", status: "Disponível" as const },
   { href: "/dashboard/customers", title: "Clientes", description: "Carteira, contactos e histórico comercial.", icon: "👥", group: "Comercial" as const, keywords: "CRM contactos carteira", status: "Disponível" as const },
+  { href: "/dashboard/crm", title: "CRM · Oportunidades", description: "Pedidos do website, acompanhamento comercial e contactos de clientes.", icon: "🎯", group: "Comercial" as const, keywords: "leads oportunidades pipeline relacionamento", status: "Disponível" as const },
   { href: "/dashboard/sales", title: "Vendas e cotações", description: "Propostas, cotações e encomendas de clientes.", icon: "🧾", group: "Comercial" as const, keywords: "faturas propostas pedidos", status: "Disponível" as const },
   { href: "/dashboard/projects", title: "Projetos e tarefas", description: "Planeamento de instalações, serviços, prazos, orçamento e execução.", icon: "🗂️", group: "Operações" as const, keywords: "projetos tarefas obras instalações prazos", status: "Disponível" as const },
   { href: "/dashboard/marketing", title: "Vídeos e publicidade", description: "Biblioteca de vídeos, campanhas e conteúdos promocionais do website.", icon: "🎬", group: "Comercial" as const, keywords: "marketing vídeos publicidade campanhas multimédia", status: "Disponível" as const },
@@ -58,6 +59,7 @@ export default async function DashboardPage() {
         <nav className="sidebar-nav" aria-label="Áreas de gestão">
           <Link href="/dashboard/contacts" className="sidebar-link"><span>📇</span> Contactos</Link>
           <Link href="/dashboard/customers" className="sidebar-link"><span>♙</span> Clientes</Link>
+          <Link href="/dashboard/crm" className="sidebar-link"><span>🎯</span> CRM · Oportunidades</Link>
           <Link href="/dashboard/sales" className="sidebar-link"><span>▤</span> Vendas</Link>
           <Link href="/dashboard/projects" className="sidebar-link"><span>🗂️</span> Projetos e tarefas</Link>
           <Link href="/dashboard/marketing" className="sidebar-link"><span>🎬</span> Vídeos e publicidade</Link>
