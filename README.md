@@ -137,3 +137,11 @@ Os novos percursos utilizam os caminhos de imagem definidos em `public/images/RE
 - Tabelas `goods_receipts` e `goods_receipt_items`, com RLS ativo e sem políticas públicas.
 - A função transacional `register_goods_receipt` evita ultrapassar a quantidade encomendada e mantém a atualização da receção, da linha de compra e do movimento de stock na mesma transação.
 - A interface permite selecionar armazém, data, guia do fornecedor, responsável e observações de divergência.
+
+
+## Arquivo de documentos de importação
+
+- `/dashboard/import-documents`: arquivo por expedição para faturas comerciais, packing lists, conhecimentos de embarque/aéreos, certificados de origem, seguros e declarações aduaneiras.
+- Registo de metadados, caminho relativo no armazenamento privado, notas e utilizador responsável; operações limitadas à empresa e registadas em auditoria.
+- A tabela `public.import_shipment_documents` já existe com RLS ativo e sem políticas públicas.
+- **Limitação atual:** esta página associa referências e caminhos de ficheiros existentes; não executa ainda upload binário. A ativação do carregamento e de links temporários depende de configurar um bucket privado e as respetivas permissões.
