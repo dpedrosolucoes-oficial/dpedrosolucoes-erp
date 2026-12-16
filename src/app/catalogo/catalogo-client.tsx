@@ -18,7 +18,7 @@ export function CatalogoClient({ products }: { products: Product[] }) {
     const query = search.trim().toLocaleLowerCase("pt");
     const matchesSearch = !query || `${product.name} ${product.category} ${product.description}`.toLocaleLowerCase("pt").includes(query);
     return matchesCategory && matchesSearch;
-  }), [category, search]);
+  }), [category, search, products]);
   const selectedProducts = products.filter((product) => (selected[product.id] ?? 0) > 0);
   const itemCount = Object.values(selected).reduce((total, quantity) => total + quantity, 0);
 
