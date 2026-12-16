@@ -105,7 +105,6 @@ export async function approveLandedCost(formData: FormData) {
       const goodQty = Number(line.good_quantity);
       const landedUnit = (Number(line.unit_cost) * purchaseRate) + allocated / Number(line.quantity);
       let previousCost: number | null = null;
-      let newAverage: number | null = null;
       if (line.product_id && goodQty > 0) {
         const productResult = await client.query(
           "select cost_price from public.products where id=$1 and company_id=$2 for update",
