@@ -131,12 +131,18 @@ export async function approveLandedCost(formData: FormData) {
 
     for (const [productId, group] of productGroups) {
       const stockResult = await client.query(
-        `select coalesce(sum(case when movement_type='in' then quantity when movement_type='out' then -quantity else 0 end),0) on_hand
-         from public.stock_movements where company_id=$1 and product_id=$2`,
-        [profile.company_id, productId],
+        `select coalesce(sum(case when sm.movement_type='in' then sm.quantity when sm.movement_type='out' then -sm.quantity else 0 end),0) on_hand
+         from public.stock_movements sm
+         where sm.company_id=$1 and sm.product_id=$2
+           and sm.created_at < (
+             select min(gr.created_at)
+             from public.goods_receipts gr
+             join public.goods_receipt_items gri on gri.goods_receipt_id=gr.id and gri.company_id=gr.company_id
+             where gr.company_id=$1 and gr.purchase_order_id=$3 and gri.product_id=$2
+           )`,
+        [profile.company_id, productId, shipment.purchase_order_id],
       );
-      const currentOnHand = Number(stockResult.rows[0].on_hand);
-      const oldOnHand = Math.max(0, currentOnHand - group.received);
+      const oldOnHand = Math.max(0, Number(stockResult.rows[0].on_hand));
       const productResult = await client.query(
         "select cost_price from public.products where id=$1 and company_id=$2 for update",
         [productId, profile.company_id],
