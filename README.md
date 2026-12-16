@@ -2,7 +2,7 @@
 
 Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, orientada inicialmente para Angola.
 
-> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 11 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
+> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 13 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
 
 ## Tecnologias e infraestrutura atual
 
@@ -48,6 +48,7 @@ Migrações registadas no Supabase:
 - `010_hr_operational_extensions`
 - `011_marketing_media`
 - `012_projects_and_tasks`
+- `013_supplier_relationship_pipeline`
 
 A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
 
@@ -77,7 +78,7 @@ Nunca colocar passwords, tokens, chaves ou ficheiros `.env` no GitHub ou nesta d
 
 ## Módulos existentes no código
 
-Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, projetos e tarefas, finanças, relatórios, Recursos Humanos, faturação interna, contabilidade e biblioteca de vídeos publicitários. A presença de uma página ou tabela não equivale a validação funcional completa.
+Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, projetos e tarefas, acompanhamento comercial de fornecedores, finanças, relatórios, Recursos Humanos, faturação interna, contabilidade e biblioteca de vídeos publicitários. A presença de uma página ou tabela não equivale a validação funcional completa.
 
 
 ## Vídeos e publicidade
