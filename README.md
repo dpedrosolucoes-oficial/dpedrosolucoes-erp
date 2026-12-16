@@ -33,7 +33,7 @@ npm run dev
 
 ## Estado da base de dados
 
-O projeto Supabase contém atualmente 38 tabelas no schema `public`, todas com RLS ativado. As tabelas de projetos e tarefas foram acrescentadas na migração `012_projects_and_tasks`. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
+O projeto Supabase contém atualmente 40 tabelas no schema `public`, todas com RLS ativado. As tabelas de projetos e tarefas foram acrescentadas na migração `012_projects_and_tasks`. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
 
 Migrações registadas no Supabase:
 
@@ -54,6 +54,8 @@ Migrações registadas no Supabase:
 - `016_goods_receiving_and_stock_posting`
 - `016_goods_receipts_quality_control`
 - `017_import_landed_cost_approval`
+- `018_project_management_complete`
+- `019_supplier_catalogs_and_25_percent_pricing`
 
 A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
 
@@ -85,6 +87,17 @@ Nunca colocar passwords, tokens, chaves ou ficheiros `.env` no GitHub ou nesta d
 
 Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, projetos e tarefas, acompanhamento comercial de fornecedores, finanças, relatórios, Recursos Humanos, faturação interna, contabilidade e biblioteca de vídeos publicitários. A presença de uma página ou tabela não equivale a validação funcional completa.
 
+
+
+## Catálogos de fornecedores, PDFs e regra comercial
+
+- `/dashboard/supplier-documents`: arquivo de documentos recebidos por Gmail, com fornecedor, tipo de PDF, data, moeda, Incoterm, notas e ligação para localizar o anexo original no Gmail.
+- `/dashboard/products`: catálogo interno de produtos e serviços, com fornecedor, referência do documento, moeda original, custo, acréscimo e preço de venda.
+- O acréscimo comercial padrão é **25% sobre o custo registado**: preço de venda = custo × 1,25. A ação de criação de produto calcula o preço; a tabela services calcula o preço de serviço automaticamente quando o custo real for preenchido.
+- Produtos importados com preço FOB, catálogo ou custos ainda sem logística ficam assinalados como preço de referência. O sistema não converte USD/EUR para AOA sem taxa cambial aprovada e não trata automaticamente frete, seguro, direitos aduaneiros ou IVA.
+- A tabela supplier_documents regista metadados e referências dos PDFs. Os anexos originais continuam no Gmail; o upload dos binários para um bucket privado ainda não foi configurado.
+- Primeira carga comercial no Supabase: 9 fornecedores, 17 referências documentais, 54 produtos e 8 serviços. Os produtos atualmente carregados incluem amostras de aço e materiais de construção, plásticos/utilidades, câmaras CCTV, porcelanato, baterias/inversores e mobiliário. Não representa ainda a importação integral de todas as linhas de todos os catálogos.
+- A carga inicial está associada à empresa D.PEDRO SOLUÇÕES. As fichas técnicas de inversores Pattern ficam marcadas para confirmação de correspondência exata do modelo antes de encomendar.
 
 ## Vídeos e publicidade
 
