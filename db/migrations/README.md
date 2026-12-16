@@ -62,3 +62,7 @@ Não partilhar `DATABASE_URL`, passwords, tokens ou outros segredos em commits, 
 ## Publicidade e vídeos
 
 `011_marketing_media` adiciona a biblioteca de vídeos e campanhas. A tabela tem RLS ativo e não possui políticas públicas; a aplicação usa consultas PostgreSQL server-side com `company_id`. A publicação pública limita-se a registos publicados e dentro do período de campanha. O upload de ficheiros ainda não está configurado: usar URLs HTTPS do YouTube, Vimeo ou MP4.
+
+## 018 — Gestão completa de projetos
+
+`018_project_management_complete.sql` amplia o módulo de projetos existente sem o recriar. Acrescenta classificação e localização do projeto, objetivos, responsável e orçamento aprovado; liga projetos a cotações, vendas, compras, movimentos de stock, faturação e transações financeiras; e cria estruturas para marcos, equipas, materiais, medições e documentos. As novas tabelas mantêm RLS ativo e políticas por empresa/perfil.
