@@ -115,3 +115,14 @@ Os novos percursos utilizam os caminhos de imagem definidos em `public/images/RE
 - A associação a fornecedor, produto e registos é validada no servidor e limitada à empresa autenticada.
 - Nova tabela `public.supplier_offers`, RLS ativo e sem políticas públicas; acesso feito pelo servidor autenticado.
 - A página está ligada ao módulo Compras e ao menu principal.
+
+
+## Logística internacional e importação
+
+- `/dashboard/import-logistics`: expedições associadas a encomendas de compra.
+- Acompanhamento de modalidade (marítimo, aéreo, rodoviário ou expresso), país/local de origem, destino, transportadora, tracking, partida e chegada prevista/real.
+- Estados operacionais: planeado, reservado, em trânsito, alfândega, desalfandegado, entregue, atrasado e cancelado.
+- Registo de frete, seguro, custos aduaneiros e manuseamento local, mantendo a moeda indicada; sem conversão cambial automática.
+- Tabelas `public.import_shipments` e `public.import_shipment_documents`, ambas com RLS ativo e sem políticas públicas.
+- Alterações e criação de expedições são limitadas à empresa do utilizador e registadas em auditoria.
+- Os metadados de documentos têm tabela preparada; o carregamento de ficheiros para armazenamento ainda requer configuração e interface própria.
