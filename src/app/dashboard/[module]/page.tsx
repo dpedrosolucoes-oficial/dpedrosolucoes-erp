@@ -99,7 +99,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   if (profile.company_id && module === "sales") {
     const [customerResult, productResult, quoteResult, salesOrderResult, salesWarehouseResult, publicRequestResult] = await Promise.all([
       db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
-      db.query("select id, name, sku, sale_price, currency from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select id,name,sku,sale_price,currency from public.products where company_id=$1 and is_active=true and sale_price is not null union all select id,name,service_code as sku,sale_price,currency from public.services where company_id=$1 and is_active=true and sale_price is not null order by name limit 500", [profile.company_id]),
       db.query("select q.id, q.quote_number, q.status, c.name as customer_name, q.total, q.currency, q.created_at from public.quotes q left join public.customers c on c.id = q.customer_id and c.company_id = q.company_id where q.company_id = $1 order by q.created_at desc limit 100", [profile.company_id]),
       db.query("select so.id,so.order_number,so.status,so.total,so.currency,so.order_date,c.name as customer_name from public.sales_orders so left join public.customers c on c.id=so.customer_id and c.company_id=so.company_id where so.company_id=$1 order by so.created_at desc limit 100",[profile.company_id]),
       db.query("select id,name from public.warehouses where company_id=$1 order by name",[profile.company_id]),
@@ -183,7 +183,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   if (profile.company_id && module === "invoicing") {
     const [customerResult, productResult, invoiceResult] = await Promise.all([
       db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
-      db.query("select id, name, sku, sale_price, currency from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select id,name,sku,sale_price,currency from public.products where company_id=$1 and is_active=true and sale_price is not null union all select id,name,service_code as sku,sale_price,currency from public.services where company_id=$1 and is_active=true and sale_price is not null order by name limit 500", [profile.company_id]),
       db.query("select i.id, i.invoice_number, i.status, i.total, i.paid_total, i.currency, i.issue_date, i.due_date, c.name as customer_name from public.invoices i left join public.customers c on c.id = i.customer_id and c.company_id = i.company_id where i.company_id = $1 order by i.created_at desc limit 100", [profile.company_id]),
     ]);
     invoiceCustomers = customerResult.rows as typeof invoiceCustomers;
