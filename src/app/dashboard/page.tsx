@@ -69,6 +69,7 @@ export default async function DashboardPage() {
           <Link href="/dashboard/employees" className="sidebar-link"><span>♙</span> Recursos Humanos</Link>
           <Link href="/dashboard/invoicing" className="sidebar-link"><span>▧</span> Faturação</Link>
           <Link href="/dashboard/accounting" className="sidebar-link"><span>▤</span> Contabilidade</Link>
+          <Link href="/dashboard/settings" className="sidebar-link"><span>⚙</span> Configurações</Link>
         </nav>
         <div className="sidebar-footer">
           <span className="avatar">{displayName.slice(0, 1).toUpperCase()}</span>
