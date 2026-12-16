@@ -294,11 +294,14 @@ export async function createQuote(formData: FormData) {
 
     const productIds = [...new Set(input.data.items.map((item) => item.product_id))];
     const productsResult = await client.query(
-      "select id, name, sale_price from public.products where company_id = $1 and is_active = true and id = any($2::uuid[])",
+      "select id, name, sale_price, currency from public.products where company_id = $1 and is_active = true and id = any($2::uuid[])",
       [companyId, productIds],
     );
-    const products = new Map(productsResult.rows.map((row: { id: string; name: string; sale_price: string | number }) => [row.id, row]));
+    const products = new Map(productsResult.rows.map((row: { id: string; name: string; sale_price: string | number; currency: string }) => [row.id, row]));
     if (products.size !== productIds.length) throw new Error("Um ou mais produtos não existem ou não pertencem à sua empresa.");
+    const currencies = [...new Set(productsResult.rows.map((row: {currency:string}) => row.currency))];
+    if (currencies.length !== 1) throw new Error("Uma cotação só pode conter artigos na mesma moeda. Separe os produtos AOA, USD ou EUR em cotações diferentes.");
+    const quoteCurrency = currencies[0];
 
     const lines = input.data.items.map((item) => {
       const product = products.get(item.product_id)!;
@@ -312,8 +315,8 @@ export async function createQuote(formData: FormData) {
     const quoteNumber = `COT-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
     const quoteResult = await client.query(
-      "insert into public.quotes (company_id, customer_id, quote_number, currency, subtotal, tax_total, total, valid_until, notes, created_by) values ($1,$2,$3,'AOA',$4,$5,$6,nullif($7,'')::date,$8,$9) returning id",
-      [companyId, input.data.customer_id, quoteNumber, subtotal, taxTotal, total, input.data.valid_until, input.data.notes || null, userId],
+      "insert into public.quotes (company_id, customer_id, quote_number, currency, subtotal, tax_total, total, valid_until, notes, created_by) values ($1,$2,$3,$4,$5,$6,$7,nullif($8,'')::date,$9,$10) returning id",
+      [companyId, input.data.customer_id, quoteNumber, quoteCurrency, subtotal, taxTotal, total, input.data.valid_until, input.data.notes || null, userId],
     );
     const quoteId = quoteResult.rows[0].id as string;
     for (const line of lines) {
@@ -324,7 +327,7 @@ export async function createQuote(formData: FormData) {
     }
     await client.query(
       "insert into public.audit_logs (company_id, actor_user_id, action, entity_type, entity_id, metadata) values ($1,$2,'create','quote',$3,$4::jsonb)",
-      [companyId, userId, quoteId, JSON.stringify({ quote_number: quoteNumber, subtotal, tax_total: taxTotal, total, items_count: lines.length })],
+      [companyId, userId, quoteId, JSON.stringify({ quote_number: quoteNumber, currency: quoteCurrency, subtotal, tax_total: taxTotal, total, items_count: lines.length })],
     );
     await client.query("commit");
   } catch (error) {
@@ -360,15 +363,15 @@ export async function createPurchaseOrder(formData: FormData) {
     await client.query("begin");
     const supplier = await client.query("select id from public.suppliers where id = $1 and company_id = $2", [input.data.supplier_id, companyId]);
     if (supplier.rowCount !== 1) throw new Error("O fornecedor selecionado não pertence à sua empresa.");
-    const productResult = await client.query("select id, name, cost_price from public.products where id = $1 and company_id = $2 and is_active = true", [input.data.product_id, companyId]);
+    const productResult = await client.query("select id, name, cost_price, currency from public.products where id = $1 and company_id = $2 and is_active = true", [input.data.product_id, companyId]);
     if (productResult.rowCount !== 1) throw new Error("O produto selecionado não pertence à sua empresa.");
-    const product = productResult.rows[0] as { id: string; name: string; cost_price: string | number };
+    const product = productResult.rows[0] as { id: string; name: string; cost_price: string | number; currency: string };
     const unitCost = Number(product.cost_price);
     const subtotal = Math.round(unitCost * input.data.quantity * 100) / 100;
     const orderNumber = `COMP-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const orderResult = await client.query(
-      "insert into public.purchase_orders (company_id, supplier_id, order_number, currency, subtotal, tax_total, total, expected_date, notes, created_by) values ($1,$2,$3,'AOA',$4,0,$4,nullif($5,'')::date,$6,$7) returning id",
-      [companyId, input.data.supplier_id, orderNumber, subtotal, input.data.expected_date, input.data.notes || null, userId],
+      "insert into public.purchase_orders (company_id, supplier_id, order_number, currency, subtotal, tax_total, total, expected_date, notes, created_by) values ($1,$2,$3,$4,$5,0,$5,nullif($6,'')::date,$7,$8) returning id",
+      [companyId, input.data.supplier_id, orderNumber, product.currency, subtotal, input.data.expected_date, input.data.notes || null, userId],
     );
     const orderId = orderResult.rows[0].id as string;
     await client.query(
@@ -484,16 +487,16 @@ export async function createInvoice(formData: FormData) {
     await client.query("begin");
     const customer = await client.query("select id from public.customers where id=$1 and company_id=$2", [input.data.customer_id, companyId]);
     if (customer.rowCount !== 1) throw new Error("O cliente selecionado não pertence à sua empresa.");
-    const productResult = await client.query("select id, name, sale_price from public.products where id=$1 and company_id=$2 and is_active=true", [input.data.product_id, companyId]);
+    const productResult = await client.query("select id, name, sale_price, currency from public.products where id=$1 and company_id=$2 and is_active=true", [input.data.product_id, companyId]);
     if (productResult.rowCount !== 1) throw new Error("O produto selecionado não pertence à sua empresa.");
-    const product = productResult.rows[0] as { id: string; name: string; sale_price: string | number };
+    const product = productResult.rows[0] as { id: string; name: string; sale_price: string | number; currency: string };
     const subtotal = Math.round(Number(product.sale_price) * input.data.quantity * 100) / 100;
     const taxTotal = Math.round(subtotal * input.data.tax_rate) / 100;
     const total = Math.round((subtotal + taxTotal) * 100) / 100;
     const invoiceNumber = `FAT-${new Date().getFullYear()}-${crypto.randomUUID().slice(0,8).toUpperCase()}`;
     const result = await client.query(
-      "insert into public.invoices (company_id, customer_id, invoice_number, status, currency, subtotal, tax_total, total, due_date, notes, created_by) values ($1,$2,$3,'draft','AOA',$4,$5,$6,nullif($7,'')::date,$8,$9) returning id",
-      [companyId, input.data.customer_id, invoiceNumber, subtotal, taxTotal, total, input.data.due_date, input.data.notes || null, userId],
+      "insert into public.invoices (company_id, customer_id, invoice_number, status, currency, subtotal, tax_total, total, due_date, notes, created_by) values ($1,$2,$3,'draft',$4,$5,$6,$7,nullif($8,'')::date,$9,$10) returning id",
+      [companyId, input.data.customer_id, invoiceNumber, product.currency, subtotal, taxTotal, total, input.data.due_date, input.data.notes || null, userId],
     );
     const invoiceId = result.rows[0].id as string;
     await client.query(
@@ -502,7 +505,7 @@ export async function createInvoice(formData: FormData) {
     );
     await client.query(
       "insert into public.audit_logs (company_id, actor_user_id, action, entity_type, entity_id, metadata) values ($1,$2,'create','invoice',$3,$4::jsonb)",
-      [companyId, userId, invoiceId, JSON.stringify({ invoice_number: invoiceNumber, total, currency: "AOA", status: "draft" })],
+      [companyId, userId, invoiceId, JSON.stringify({ invoice_number: invoiceNumber, total, currency: product.currency, status: "draft" })],
     );
     await client.query("commit");
   } catch (error) {
