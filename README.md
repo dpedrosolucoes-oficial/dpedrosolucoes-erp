@@ -33,7 +33,7 @@ npm run dev
 
 ## Estado da base de dados
 
-O projeto Supabase contém atualmente 33 tabelas no schema `public`, todas com RLS ativado. As tabelas de projetos e tarefas foram acrescentadas na migração `012_projects_and_tasks`. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
+O projeto Supabase contém atualmente 38 tabelas no schema `public`, todas com RLS ativado. As tabelas de projetos e tarefas foram acrescentadas na migração `012_projects_and_tasks`. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
 
 Migrações registadas no Supabase:
 
