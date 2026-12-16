@@ -116,7 +116,7 @@ const money = (value: string | number, currency: string) =>
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const query = await searchParams;
   const { companyId } = await requireProjectsContext();
-  const [projectsResult, tasksResult, customersResult] = await Promise.all([
+  const [projectsResult, tasksResult] = await Promise.all([
     db.query(
       `select p.id, p.code, p.name, p.description, p.status, p.priority, p.start_date,
               p.due_date, p.budget, p.currency, c.name as client_name,
@@ -139,7 +139,6 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
        order by t.due_date nulls last, t.created_at desc limit 100`,
       [companyId],
     ),
-    db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [companyId]),
   ]);
   const projects = projectsResult.rows as {
     id: string; code: string; name: string; description: string | null; status: string;
@@ -151,7 +150,6 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
     id: string; project_id: string; title: string; status: string;
     priority: string; due_date: string | null; project_name: string;
   }[];
-  const customers = customersResult.rows as { id: string; name: string }[];
   const active = projects.filter((project) => project.status === "active").length;
   const openTasks = tasks.filter((task) => task.status !== "done").length;
 
