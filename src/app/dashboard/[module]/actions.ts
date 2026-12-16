@@ -37,7 +37,11 @@ const productSchema = z.object({
   category: z.string().trim().max(120),
   unit: z.string().trim().min(1).max(20),
   cost_price: z.coerce.number().min(0).max(999999999999),
-  sale_price: z.coerce.number().min(0).max(999999999999),
+  currency: z.enum(["AOA", "USD", "EUR", "CNY", "TRY", "ZAR"]),
+  markup_percent: z.coerce.number().min(0).max(500).default(25),
+  supplier_id: z.string().uuid().or(z.literal("")),
+  source_document: z.string().trim().max(180),
+  pricing_basis: z.string().trim().max(300),
 });
 
 async function requireCompany(roles: string[]) {
@@ -136,20 +140,53 @@ export async function createProduct(formData: FormData) {
     category: formData.get("category") || "",
     unit: formData.get("unit") || "un",
     cost_price: formData.get("cost_price") || 0,
-    sale_price: formData.get("sale_price") || 0,
+    currency: formData.get("currency") || "AOA",
+    markup_percent: formData.get("markup_percent") || 25,
+    supplier_id: formData.get("supplier_id") || "",
+    source_document: formData.get("source_document") || "",
+    pricing_basis: formData.get("pricing_basis") || "",
   });
   if (!input.success) throw new Error("Dados de produto inválidos. Verifique os campos e os preços.");
 
   const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "sales"]);
+  if (input.data.supplier_id) {
+    const supplier = await db.query("select id from public.suppliers where id=$1 and company_id=$2", [input.data.supplier_id, companyId]);
+    if (supplier.rowCount !== 1) throw new Error("O fornecedor selecionado não pertence à empresa.");
+  }
+  const salePrice = Number((input.data.cost_price * (1 + input.data.markup_percent / 100)).toFixed(2));
   await createAuditedRecord(
     companyId, userId, "product",
-    "insert into public.products (company_id, sku, name, description, category, unit, cost_price, sale_price) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id",
-    [companyId, input.data.sku || null, input.data.name, input.data.description || null, input.data.category || null, input.data.unit, input.data.cost_price, input.data.sale_price],
+    "insert into public.products (company_id, sku, name, description, category, unit, cost_price, sale_price, currency, markup_percent, supplier_id, source_document, pricing_basis, price_is_estimate) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,nullif($11,'')::uuid,nullif($12,''),nullif($13,''),true) returning id",
+    [companyId, input.data.sku || null, input.data.name, input.data.description || null,
+      input.data.category || null, input.data.unit, input.data.cost_price, salePrice,
+      input.data.currency, input.data.markup_percent, input.data.supplier_id,
+      input.data.source_document, input.data.pricing_basis],
   );
   revalidatePath("/dashboard/products");
   redirect("/dashboard/products?saved=1");
 }
 
+export async function createService(formData: FormData) {
+  const { companyId, userId } = await requireCompany(["owner", "admin", "manager", "sales"]);
+  const code = String(formData.get("service_code") || "").trim().slice(0, 80);
+  const name = String(formData.get("name") || "").trim().slice(0, 180);
+  const category = String(formData.get("category") || "").trim().slice(0, 120);
+  const description = String(formData.get("description") || "").trim().slice(0, 2000);
+  const unit = String(formData.get("unit") || "serviço").trim().slice(0, 20);
+  const currency = String(formData.get("currency") || "AOA");
+  const rawCost = String(formData.get("cost_price") || "").trim();
+  const cost = rawCost === "" ? null : Number(rawCost);
+  if (name.length < 2 || !category || !["AOA", "USD", "EUR"].includes(currency) || (cost !== null && (!Number.isFinite(cost) || cost < 0))) {
+    throw new Error("Dados do serviço inválidos. O custo pode ficar por definir, mas deve ser preenchido antes de emitir uma cotação.");
+  }
+  await createAuditedRecord(
+    companyId, userId, "service",
+    "insert into public.services(company_id,service_code,name,category,description,unit,cost_price,currency,markup_percent) values($1,nullif($2,''),$3,$4,nullif($5,''),$6,$7,$8,25) returning id",
+    [companyId, code, name, category, description, unit, cost, currency],
+  );
+  revalidatePath("/dashboard/products");
+  redirect("/dashboard/products?saved=1");
+}
 
 const warehouseSchema = z.object({
   name: z.string().trim().min(2).max(160),
