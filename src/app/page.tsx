@@ -29,8 +29,8 @@ export default function HomePage() {
             </span>
           </Link>
           <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex" aria-label="Navegação principal">
-            <a href="#empresa" className="transition hover:text-orange-600">Empresa</a>
-            <a href="#servicos" className="transition hover:text-orange-600">Serviços</a>
+            <Link href="/empresa" className="transition hover:text-orange-600">Empresa</Link>
+            <Link href="/servicos" className="transition hover:text-orange-600">Serviços</Link>
             <a href="#plataforma" className="transition hover:text-orange-600">Plataforma ERP</a>
             <Link href="/catalogo" className="transition hover:text-orange-600">Catálogo</Link>
             <a href="#publicidade" className="transition hover:text-orange-600">Vídeos</a>
