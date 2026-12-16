@@ -57,6 +57,7 @@ export async function approveLandedCost(formData: FormData) {
     );
     if (existing.rowCount) throw new Error("O custo desta expedição já foi aprovado. Não é permitido aplicar o custo duas vezes.");
 
+    await client.query("select id from public.purchase_order_items where company_id=$1 and purchase_order_id=$2 for update", [profile.company_id, shipment.purchase_order_id]);
     const lineResult = await client.query(
       `select poi.id, poi.product_id, poi.quantity, poi.received_quantity, poi.unit_cost,
         coalesce(poi.line_total, poi.quantity * poi.unit_cost) line_value,
@@ -67,8 +68,7 @@ export async function approveLandedCost(formData: FormData) {
          on gri.purchase_order_item_id=poi.id and gri.company_id=poi.company_id
        where poi.company_id=$1 and poi.purchase_order_id=$2
        group by poi.id
-       order by poi.id
-       for update of poi`,
+       order by poi.id`,
       [profile.company_id, shipment.purchase_order_id],
     );
     if (!lineResult.rowCount) throw new Error("A encomenda não contém linhas de produtos.");
