@@ -91,7 +91,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   const operational = ["customers", "suppliers", "products"].includes(module);
   const salesCanWrite = ["owner", "admin", "manager", "sales"].includes(profile.role);
   let salesCustomers: { id: string; name: string }[] = [];
-  let salesProducts: { id: string; name: string; sku: string | null; sale_price: string | number }[] = [];
+  let salesProducts: { id: string; name: string; sku: string | null; sale_price: string | number; currency:string }[] = [];
   let quotes: { id: string; quote_number: string; status: string; customer_name: string | null; total: string | number; currency: string; created_at: string | Date }[] = [];
   let salesOrders: {id:string;order_number:string;status:string;customer_name:string|null;total:string|number;currency:string;order_date:string|Date}[] = [];
   let salesWarehouses: {id:string;name:string}[] = [];
@@ -99,7 +99,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   if (profile.company_id && module === "sales") {
     const [customerResult, productResult, quoteResult, salesOrderResult, salesWarehouseResult, publicRequestResult] = await Promise.all([
       db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
-      db.query("select id, name, sku, sale_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select id, name, sku, sale_price, currency from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
       db.query("select q.id, q.quote_number, q.status, c.name as customer_name, q.total, q.currency, q.created_at from public.quotes q left join public.customers c on c.id = q.customer_id and c.company_id = q.company_id where q.company_id = $1 order by q.created_at desc limit 100", [profile.company_id]),
       db.query("select so.id,so.order_number,so.status,so.total,so.currency,so.order_date,c.name as customer_name from public.sales_orders so left join public.customers c on c.id=so.customer_id and c.company_id=so.company_id where so.company_id=$1 order by so.created_at desc limit 100",[profile.company_id]),
       db.query("select id,name from public.warehouses where company_id=$1 order by name",[profile.company_id]),
@@ -130,13 +130,13 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   const purchasingCanWrite = ["owner", "admin", "manager"].includes(profile.role);
   const purchaseReceiveCanWrite = purchasingCanWrite || profile.role === "warehouse";
   let purchaseSuppliers: { id: string; name: string }[] = [];
-  let purchaseProducts: { id: string; name: string; sku: string | null; cost_price: string | number }[] = [];
+  let purchaseProducts: { id: string; name: string; sku: string | null; cost_price: string | number; currency:string }[] = [];
   let purchaseOrders: { id: string; order_number: string; supplier_name: string | null; status: string; total: string | number; currency: string; order_date: string | Date; expected_date: string | Date | null; product_name: string; quantity: string | number; received_quantity: string | number }[] = [];
   let purchaseWarehouses: { id: string; name: string }[] = [];
   if (profile.company_id && module === "purchases") {
     const [supplierResult, productResult, orderResult, warehouseResult] = await Promise.all([
       db.query("select id, name from public.suppliers where company_id = $1 order by name limit 500", [profile.company_id]),
-      db.query("select id, name, sku, cost_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select id, name, sku, cost_price, currency from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
       db.query("select po.id, po.order_number, po.status, po.total, po.currency, po.order_date, po.expected_date, s.name as supplier_name, p.name as product_name, poi.quantity, poi.received_quantity from public.purchase_orders po left join public.suppliers s on s.id = po.supplier_id and s.company_id = po.company_id join public.purchase_order_items poi on poi.company_id=po.company_id and poi.purchase_order_id=po.id left join public.products p on p.id=poi.product_id and p.company_id=po.company_id where po.company_id = $1 order by po.created_at desc limit 100", [profile.company_id]),
       db.query("select id,name from public.warehouses where company_id=$1 order by name",[profile.company_id]),
     ]);
@@ -178,12 +178,12 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   }
   const invoicingCanWrite = ["owner", "admin", "manager", "sales"].includes(profile.role);
   let invoiceCustomers: { id: string; name: string }[] = [];
-  let invoiceProducts: { id: string; name: string; sku: string | null; sale_price: string | number }[] = [];
+  let invoiceProducts: { id: string; name: string; sku: string | null; sale_price: string | number; currency:string }[] = [];
   let invoices: { id: string; invoice_number: string; customer_name: string | null; status: string; total: string | number; paid_total: string | number; currency: string; issue_date: string | Date; due_date: string | Date | null }[] = [];
   if (profile.company_id && module === "invoicing") {
     const [customerResult, productResult, invoiceResult] = await Promise.all([
       db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [profile.company_id]),
-      db.query("select id, name, sku, sale_price from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
+      db.query("select id, name, sku, sale_price, currency from public.products where company_id = $1 and is_active = true order by name limit 500", [profile.company_id]),
       db.query("select i.id, i.invoice_number, i.status, i.total, i.paid_total, i.currency, i.issue_date, i.due_date, c.name as customer_name from public.invoices i left join public.customers c on c.id = i.customer_id and c.company_id = i.company_id where i.company_id = $1 order by i.created_at desc limit 100", [profile.company_id]),
     ]);
     invoiceCustomers = customerResult.rows as typeof invoiceCustomers;
