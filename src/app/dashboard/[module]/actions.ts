@@ -294,10 +294,10 @@ export async function createQuote(formData: FormData) {
 
     const productIds = [...new Set(input.data.items.map((item) => item.product_id))];
     const productsResult = await client.query(
-      "select id, name, sale_price, currency from public.products where company_id = $1 and is_active = true and id = any($2::uuid[])",
+      "select id,name,sale_price,currency,'product'::text as item_type from public.products where company_id=$1 and is_active=true and id=any($2::uuid[]) union all select id,name,sale_price,currency,'service'::text as item_type from public.services where company_id=$1 and is_active=true and sale_price is not null and id=any($2::uuid[])",
       [companyId, productIds],
     );
-    const products = new Map(productsResult.rows.map((row: { id: string; name: string; sale_price: string | number; currency: string }) => [row.id, row]));
+    const products = new Map(productsResult.rows.map((row: { id: string; name: string; sale_price: string | number; currency: string; item_type: "product"|"service" }) => [row.id, row]));
     if (products.size !== productIds.length) throw new Error("Um ou mais produtos não existem ou não pertencem à sua empresa.");
     const currencies = [...new Set(productsResult.rows.map((row: {currency:string}) => row.currency))];
     if (currencies.length !== 1) throw new Error("Uma cotação só pode conter artigos na mesma moeda. Separe os produtos AOA, USD ou EUR em cotações diferentes.");
@@ -307,7 +307,7 @@ export async function createQuote(formData: FormData) {
       const product = products.get(item.product_id)!;
       const unitPrice = Number(product.sale_price);
       const lineTotal = Math.round((unitPrice * item.quantity + Number.EPSILON) * 100) / 100;
-      return { productId: item.product_id, description: product.name as string, quantity: item.quantity, unitPrice, lineTotal };
+      return { productId: product.item_type === "product" ? item.product_id : null, serviceId: product.item_type === "service" ? item.product_id : null, description: product.name as string, quantity: item.quantity, unitPrice, lineTotal };
     });
     const subtotal = Math.round(lines.reduce((sum, line) => sum + line.lineTotal, 0) * 100) / 100;
     const taxTotal = Math.round(subtotal * input.data.tax_rate) / 100;
@@ -321,8 +321,8 @@ export async function createQuote(formData: FormData) {
     const quoteId = quoteResult.rows[0].id as string;
     for (const line of lines) {
       await client.query(
-        "insert into public.quote_items (quote_id, product_id, description, quantity, unit_price) values ($1,$2,$3,$4,$5)",
-        [quoteId, line.productId, line.description, line.quantity, line.unitPrice],
+        "insert into public.quote_items (quote_id, product_id, service_id, description, quantity, unit_price) values ($1,$2,$3,$4,$5,$6)",
+        [quoteId, line.productId, line.serviceId, line.description, line.quantity, line.unitPrice],
       );
     }
     await client.query(
@@ -488,9 +488,9 @@ export async function createInvoice(formData: FormData) {
     await client.query("begin");
     const customer = await client.query("select id from public.customers where id=$1 and company_id=$2", [input.data.customer_id, companyId]);
     if (customer.rowCount !== 1) throw new Error("O cliente selecionado não pertence à sua empresa.");
-    const productResult = await client.query("select id, name, sale_price, currency from public.products where id=$1 and company_id=$2 and is_active=true", [input.data.product_id, companyId]);
-    if (productResult.rowCount !== 1) throw new Error("O produto selecionado não pertence à sua empresa.");
-    const product = productResult.rows[0] as { id: string; name: string; sale_price: string | number; currency: string };
+    const productResult = await client.query("select id,name,sale_price,currency,'product'::text as item_type from public.products where id=$1 and company_id=$2 and is_active=true union all select id,name,sale_price,currency,'service'::text as item_type from public.services where id=$1 and company_id=$2 and is_active=true and sale_price is not null", [input.data.product_id, companyId]);
+    if (productResult.rowCount !== 1) throw new Error("O produto ou serviço selecionado não pertence à empresa ou ainda não tem custo definido.");
+    const product = productResult.rows[0] as { id: string; name: string; sale_price: string | number; currency: string; item_type:"product"|"service" };
     const subtotal = Math.round(Number(product.sale_price) * input.data.quantity * 100) / 100;
     const taxTotal = Math.round(subtotal * input.data.tax_rate) / 100;
     const total = Math.round((subtotal + taxTotal) * 100) / 100;
@@ -501,8 +501,8 @@ export async function createInvoice(formData: FormData) {
     );
     const invoiceId = result.rows[0].id as string;
     await client.query(
-      "insert into public.invoice_items (company_id, invoice_id, product_id, description, quantity, unit_price) values ($1,$2,$3,$4,$5,$6)",
-      [companyId, invoiceId, product.id, product.name, input.data.quantity, Number(product.sale_price)],
+      "insert into public.invoice_items (company_id, invoice_id, product_id, service_id, description, quantity, unit_price) values ($1,$2,$3,$4,$5,$6,$7)",
+      [companyId, invoiceId, product.item_type === "product" ? product.id : null, product.item_type === "service" ? product.id : null, product.name, input.data.quantity, Number(product.sale_price)],
     );
     await client.query(
       "insert into public.audit_logs (company_id, actor_user_id, action, entity_type, entity_id, metadata) values ($1,$2,'create','invoice',$3,$4::jsonb)",
