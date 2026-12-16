@@ -95,11 +95,12 @@ Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, pro
 ## Catálogos de fornecedores, PDFs e regra comercial
 
 - `/dashboard/supplier-documents`: arquivo de documentos recebidos por Gmail, com fornecedor, tipo de PDF, data, moeda, Incoterm, notas e ligação para localizar o anexo original no Gmail.
+- A página de Catálogos e PDFs também recebe o CSV de produtos extraídos; o importador valida fornecedores, atualiza referências existentes, adiciona novos SKUs e aplica o acréscimo fixo de 25% sem conversão cambial.
 - `/dashboard/products`: catálogo interno de produtos e serviços, com fornecedor, referência do documento, moeda original, custo, acréscimo e preço de venda.
 - O acréscimo comercial padrão é **25% sobre o custo registado**: preço de venda = custo × 1,25. A ação de criação de produto calcula o preço; a tabela services calcula o preço de serviço automaticamente quando o custo real for preenchido.
 - Produtos importados com preço FOB, catálogo ou custos ainda sem logística ficam assinalados como preço de referência. O sistema não converte USD/EUR para AOA sem taxa cambial aprovada e não trata automaticamente frete, seguro, direitos aduaneiros ou IVA.
 - A tabela supplier_documents regista metadados e referências dos PDFs. Os anexos originais continuam no Gmail; o upload dos binários para um bucket privado ainda não foi configurado.
-- Primeira carga comercial no Supabase: 9 fornecedores, 17 referências documentais, 54 produtos e 8 serviços. Os produtos atualmente carregados incluem amostras de aço e materiais de construção, plásticos/utilidades, câmaras CCTV, porcelanato, baterias/inversores e mobiliário. Não representa ainda a importação integral de todas as linhas de todos os catálogos.
+- Primeira carga comercial no Supabase: 9 fornecedores, 17 referências documentais, 54 produtos e 8 serviços. Os 54 produtos iniciais têm margem de 25% validada. Foi extraído um CSV de importação com 1.021 linhas com preço de seis listas/cotações: Acail (681), Sogeplast (179), XCH (52), SERE Furniture (91), Silverado (12) e Pattern (6). O CSV está pronto para importação pela página de Catálogos e PDFs; a carga integral ainda depende de um perfil administrativo ativo.
 - A carga inicial está associada à empresa D.PEDRO SOLUÇÕES. As fichas técnicas de inversores Pattern ficam marcadas para confirmação de correspondência exata do modelo antes de encomendar.
 
 ## Vídeos e publicidade
