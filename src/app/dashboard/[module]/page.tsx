@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "../sign-out-button";
-import { createCustomer, createProduct, createSupplier, createPurchaseOrder, receivePurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount, createLeaveRequest, reviewLeaveRequest, savePayrollItem, approvePayrollRun, payPayrollRun, updateQuoteStatus, convertQuoteToSalesOrder, saveAttendanceRecord, fulfillSalesOrder } from "./actions";
+import { createCustomer, createProduct, createService, createSupplier, createPurchaseOrder, receivePurchaseOrder, createFinanceTransaction, createEmployee, updateEmployeeStatus, createInvoice, issueInvoice, registerInvoicePayment, createAccountingEntry, createAccountingAccount, createLeaveRequest, reviewLeaveRequest, savePayrollItem, approvePayrollRun, payPayrollRun, updateQuoteStatus, convertQuoteToSalesOrder, saveAttendanceRecord, fulfillSalesOrder } from "./actions";
 import { updatePublicQuotationRequestStatus } from "./actions";
 import { InventoryPanel } from "./inventory-panel";
 import { SalesPanel } from "./sales-panel";
@@ -30,7 +30,7 @@ const modules = {
 } as const;
 
 type ModuleKey = keyof typeof modules;
-type RecordRow = { id: string; name: string; email?: string | null; phone?: string | null; sku?: string | null; unit?: string; cost_price?: string | number; sale_price?: string | number; country?: string | null; partnership_status?: string; next_follow_up_at?: string | null; created_at?: string | Date };
+type RecordRow = { id: string; name: string; email?: string | null; phone?: string | null; sku?: string | null; unit?: string; cost_price?: string | number; sale_price?: string | number; currency?: string; markup_percent?: string | number; supplier_name?: string | null; price_is_estimate?: boolean; pricing_basis?: string | null; country?: string | null; partnership_status?: string; next_follow_up_at?: string | null; created_at?: string | Date };
 const supplierStatusLabels: Record<string, string> = { prospect: "Potencial", contacted: "Contactado", qualified: "Qualificado", negotiation: "Em negociação", active: "Ativo", inactive: "Inativo", blocked: "Bloqueado" };
 
 export default async function ModulePage({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<{ saved?: string }> }) {
@@ -69,6 +69,8 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
   }
 
   let records: RecordRow[] = [];
+  let productSuppliers: {id:string;name:string}[] = [];
+  let serviceRows: {id:string;service_code:string|null;name:string;category:string;unit:string;cost_price:string|number|null;sale_price:string|number|null;currency:string;markup_percent:string|number}[] = [];
   if (profile.company_id && module === "customers") {
     const result = await db.query("select id, name, email, phone, created_at from public.customers where company_id = $1 order by created_at desc limit 100", [profile.company_id]);
     records = result.rows as RecordRow[];
@@ -76,8 +78,14 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
     const result = await db.query("select id, name, email, phone, country, partnership_status, next_follow_up_at, created_at from public.suppliers where company_id = $1 order by next_follow_up_at asc nulls last, created_at desc limit 100", [profile.company_id]);
     records = result.rows as RecordRow[];
   } else if (profile.company_id && module === "products") {
-    const result = await db.query("select id, name, sku, unit, cost_price, sale_price, created_at from public.products where company_id = $1 and is_active = true order by created_at desc limit 100", [profile.company_id]);
+    const [result, supplierResult, serviceResult] = await Promise.all([
+      db.query("select p.id,p.name,p.sku,p.unit,p.cost_price,p.sale_price,p.currency,p.markup_percent,p.price_is_estimate,p.pricing_basis,s.name as supplier_name,p.created_at from public.products p left join public.suppliers s on s.id=p.supplier_id and s.company_id=p.company_id where p.company_id=$1 and p.is_active=true order by p.created_at desc limit 500", [profile.company_id]),
+      db.query("select id,name from public.suppliers where company_id=$1 order by name", [profile.company_id]),
+      db.query("select id,service_code,name,category,unit,cost_price,sale_price,currency,markup_percent from public.services where company_id=$1 and is_active=true order by category,name limit 300", [profile.company_id]),
+    ]);
     records = result.rows as RecordRow[];
+    productSuppliers = supplierResult.rows as typeof productSuppliers;
+    serviceRows = serviceResult.rows as typeof serviceRows;
   }
 
   const operational = ["customers", "suppliers", "products"].includes(module);
@@ -318,10 +326,15 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
                 <Field name="sku" label="Referência / SKU" />
                 <Field name="category" label="Categoria" />
                 <Field name="unit" label="Unidade (un, kg, m...)" defaultValue="un" required />
-                <Field name="cost_price" label="Preço de custo (AOA)" type="number" step="0.01" defaultValue="0" />
-                <Field name="sale_price" label="Preço de venda (AOA)" type="number" step="0.01" defaultValue="0" />
+                <Field name="cost_price" label="Preço de custo na moeda de origem" type="number" step="0.01" defaultValue="0" />
+                <label className="grid gap-1 text-sm font-medium text-slate-700">Moeda<select name="currency" defaultValue="AOA" className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option>AOA</option><option>USD</option><option>EUR</option><option>CNY</option><option>TRY</option><option>ZAR</option></select></label>
+                <label className="grid gap-1 text-sm font-medium text-slate-700">Fornecedor<select name="supplier_id" className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option value="">Sem fornecedor associado</option>{productSuppliers.map((supplier)=><option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></label>
+                <Field name="markup_percent" label="Acréscimo comercial (%)" type="number" step="0.01" defaultValue="25" />
+                <Field name="source_document" label="Documento de origem" />
+                <Field name="pricing_basis" label="Base do preço / Incoterm / encargos" />
                 <div className="sm:col-span-2"><Field name="description" label="Descrição" /></div>
-                <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:col-span-2">Guardar produto</button>
+                <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-900 sm:col-span-2">O preço de venda é calculado automaticamente: custo × (1 + acréscimo). O sistema mantém a moeda original e não converte preços internacionais sem taxa de câmbio aprovada.</p>
+                <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 sm:col-span-2">Guardar produto com margem</button>
               </form>}
               </>}
             </section>
@@ -334,12 +347,32 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
               {records.length === 0 ? <p className="mt-4 text-sm text-slate-500">Ainda não existem registos nesta empresa.</p> : (
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full min-w-[520px] text-left text-sm">
-                    <thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">Nome</th><th className="py-3 pr-4">{module === "products" ? "Referência" : module === "suppliers" ? "Estado comercial" : "E-mail"}</th><th className="py-3 pr-4">{module === "products" ? "Preço venda" : module === "suppliers" ? "Próximo contacto" : "Telefone"}</th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">{records.map((record) => <tr key={record.id}><td className="py-3 pr-4 font-medium text-slate-900">{record.name}{module === "suppliers" && record.country ? <span className="mt-1 block text-xs font-normal text-slate-500">{record.country}</span> : null}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? record.sku || "—" : module === "suppliers" ? supplierStatusLabels[record.partnership_status || "prospect"] || "Potencial" : record.email || "—"}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? `${Number(record.sale_price || 0).toLocaleString("pt-AO")} AOA` : module === "suppliers" ? record.next_follow_up_at ? new Date(record.next_follow_up_at).toLocaleDateString("pt-AO") : "Não agendado" : record.phone || "—"}</td></tr>)}</tbody>
+                    <thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">Nome</th><th className="py-3 pr-4">{module === "products" ? "Referência / fornecedor" : module === "suppliers" ? "Estado comercial" : "E-mail"}</th><th className="py-3 pr-4">{module === "products" ? "Custo → venda" : module === "suppliers" ? "Próximo contacto" : "Telefone"}</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">{records.map((record) => <tr key={record.id}><td className="py-3 pr-4 font-medium text-slate-900">{record.name}{module === "suppliers" && record.country ? <span className="mt-1 block text-xs font-normal text-slate-500">{record.country}</span> : null}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? <>{record.sku || "—"}<span className="block text-xs text-slate-500">{record.supplier_name || "Fornecedor não associado"}</span></> : module === "suppliers" ? supplierStatusLabels[record.partnership_status || "prospect"] || "Potencial" : record.email || "—"}</td><td className="py-3 pr-4 text-slate-600">{module === "products" ? <><span className="block">{Number(record.cost_price || 0).toLocaleString("pt-AO")} → {Number(record.sale_price || 0).toLocaleString("pt-AO")} {record.currency || "AOA"}</span><span className="block text-xs text-emerald-700">+{Number(record.markup_percent || 25)}% {record.price_is_estimate ? "· preço de referência" : ""}</span></> : module === "suppliers" ? record.next_follow_up_at ? new Date(record.next_follow_up_at).toLocaleDateString("pt-AO") : "Não agendado" : record.phone || "—"}</td></tr>)}</tbody>
                   </table>
                 </div>
               )}
             </section>
+            {module === "products" && <>
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 className="text-lg font-semibold text-slate-900">Novo serviço</h2>
+                {canWrite ? <form action={createService} className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <Field name="service_code" label="Código do serviço"/>
+                  <Field name="name" label="Nome do serviço" required/>
+                  <Field name="category" label="Área / categoria" required/>
+                  <Field name="unit" label="Unidade (serviço, visita, obra...)" defaultValue="serviço"/>
+                  <Field name="cost_price" label="Custo base (deixar vazio se ainda não calculado)" type="number" step="0.01"/>
+                  <label className="grid gap-1 text-sm font-medium text-slate-700">Moeda<select name="currency" className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"><option>AOA</option><option>USD</option><option>EUR</option></select></label>
+                  <div className="sm:col-span-2"><Field name="description" label="Descrição"/></div>
+                  <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-900 sm:col-span-2">A margem de 25% fica configurada. O preço de venda só aparece quando o custo real da mão de obra, deslocação, materiais e outros recursos for preenchido.</p>
+                  <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white sm:col-span-2">Guardar serviço</button>
+                </form> : <p className="mt-3 text-sm text-slate-500">Sem permissão para criar serviços.</p>}
+              </section>
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 className="text-lg font-semibold text-slate-900">Serviços registados ({serviceRows.length})</h2>
+                {serviceRows.length ? <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3 pr-4">Serviço</th><th className="py-3 pr-4">Categoria</th><th className="py-3 pr-4">Custo</th><th className="py-3 pr-4">Venda (+25%)</th></tr></thead><tbody className="divide-y">{serviceRows.map((service)=><tr key={service.id}><td className="py-3 pr-4 font-medium">{service.name}<span className="block text-xs text-slate-500">{service.service_code || service.unit}</span></td><td className="py-3 pr-4">{service.category}</td><td className="py-3 pr-4">{service.cost_price === null ? "Por calcular" : Number(service.cost_price).toLocaleString("pt-AO")} {service.currency}</td><td className="py-3 pr-4 font-semibold">{service.sale_price === null ? "Definir custo" : Number(service.sale_price).toLocaleString("pt-AO")} {service.currency}</td></tr>)}</tbody></table></div> : <p className="mt-4 text-sm text-slate-500">Ainda não existem serviços.</p>}
+              </section>
+            </>}
           </>
         ) : (
           <section className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6">
