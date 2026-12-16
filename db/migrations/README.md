@@ -4,7 +4,7 @@ A base de dados de destino é o projeto Supabase `dpedrosolucoes-erp` (São Paul
 
 ## Estado verificado em 17-12-2026
 
-- 20 migrações registadas no ledger, incluindo os módulos de projetos, fornecedores, documentos e serviços.
+- 21 migrações registadas no ledger, incluindo os módulos de projetos, fornecedores, documentos e serviços.
 - 45 tabelas no schema `public`.
 - RLS ativado nas 45 tabelas.
 - Empresa D.PEDRO SOLUÇÕES registada.
@@ -35,6 +35,7 @@ A base de dados de destino é o projeto Supabase `dpedrosolucoes-erp` (São Paul
 | complete_project_management_module | Aplicada |
 | supplier_catalogs_and_25_percent_pricing | Aplicada |
 | service_items_in_sales_and_invoicing | Aplicada |
+| fixed_25_percent_markup_policy | Aplicada |
 
 A migração 006 não aparece no ledger. Existem duas migrações com prefixo 016 e as migrações aplicadas mais recentes ainda têm nomes de ledger que não correspondem ao número do ficheiro. Não renumerar migrações já aplicadas.
 
@@ -43,7 +44,7 @@ A migração 006 não aparece no ledger. Existem duas migrações com prefixo 01
 - `018_project_management_complete.sql`: amplia projetos e tarefas, cria marcos, equipas, materiais, medições e documentos e liga o projeto a vendas, compras, stock, finanças e faturação.
 - `019_supplier_catalogs_and_25_percent_pricing.sql`: acrescenta moeda, fornecedor, origem e margem aos produtos; cria arquivo de PDFs e tabela de serviços.
 - `020_service_items_in_sales_and_invoicing.sql`: permite que serviços com custo calculado sejam incluídos em cotações e faturas.
-- O preço de venda é calculado com acréscimo de 25% sobre o custo registado. Os serviços sem custo continuam sem preço de venda até se apurar a mão de obra, deslocação, materiais e outros custos.
+- O preço de venda é calculado com acréscimo fixo de 25% sobre o custo registado; a base de dados impede percentagens diferentes. Os serviços sem custo continuam sem preço de venda até se apurar a mão de obra, deslocação, materiais e outros custos.
 - Produtos com preço de catálogo/FOB estão marcados como referência. Frete, seguro, direitos aduaneiros, IVA e câmbio não são presumidos.
 
 ## Autenticação e acesso
