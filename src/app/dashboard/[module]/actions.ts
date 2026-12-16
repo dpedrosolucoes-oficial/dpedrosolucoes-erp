@@ -614,9 +614,9 @@ export async function registerInvoicePayment(formData:FormData) {
   const client=await db.connect();
   try {
     await client.query("begin");
-    const found=await client.query("select id,invoice_number,total,paid_total,status from public.invoices where id=$1 and company_id=$2 for update",[input.data.invoice_id,companyId]);
+    const found=await client.query("select id,invoice_number,total,paid_total,status,currency from public.invoices where id=$1 and company_id=$2 for update",[input.data.invoice_id,companyId]);
     if(found.rowCount!==1) throw new Error("Fatura não encontrada nesta empresa.");
-    const invoice=found.rows[0] as {id:string;invoice_number:string;total:string|number;paid_total:string|number;status:string};
+    const invoice=found.rows[0] as {id:string;invoice_number:string;total:string|number;paid_total:string|number;status:string;currency:string};
     if(invoice.status!=="issued") throw new Error("O recebimento só pode ser registado em documentos marcados como emitidos.");
     const remaining=Math.round((Number(invoice.total)-Number(invoice.paid_total))*100)/100;
     if(input.data.amount>remaining+0.001) throw new Error("O valor recebido ultrapassa o saldo em aberto.");
@@ -624,10 +624,10 @@ export async function registerInvoicePayment(formData:FormData) {
     const newPaid=Math.round((Number(invoice.paid_total)+input.data.amount)*100)/100;
     const newStatus=newPaid>=Number(invoice.total)?"paid":"issued";
     await client.query("update public.invoices set paid_total=$1,status=$2,updated_at=now() where id=$3 and company_id=$4",[newPaid,newStatus,invoice.id,companyId]);
-    await client.query("insert into public.finance_transactions (company_id,transaction_type,category,description,amount,currency,payment_method,reference,transaction_date,status,related_customer_id,created_by) select $1,'income','Recebimento de fatura',$2,$3,'AOA',$4,$5,$6::date,'posted',customer_id,$7 from public.invoices where id=$8 and company_id=$1",[companyId,"Recebimento "+invoice.invoice_number,input.data.amount,input.data.payment_method,input.data.reference||invoice.invoice_number,input.data.payment_date,userId,invoice.id]);
+    await client.query("insert into public.finance_transactions (company_id,transaction_type,category,description,amount,currency,payment_method,reference,transaction_date,status,related_customer_id,created_by) select $1,'income','Recebimento de fatura',$2,$3,currency,$4,$5,$6::date,'posted',customer_id,$7 from public.invoices where id=$8 and company_id=$1",[companyId,"Recebimento "+invoice.invoice_number,input.data.amount,input.data.payment_method,input.data.reference||invoice.invoice_number,input.data.payment_date,userId,invoice.id]);
     await client.query("insert into public.accounting_accounts (company_id,account_code,account_name,account_type) values ($1,'11-Caixa/Bancos','Caixa e bancos','asset'),($1,'21-Clientes','Clientes a receber','asset') on conflict (company_id,account_code) do nothing",[companyId]);
     const entryNumber="REC-"+new Date().getFullYear()+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
-    await client.query("insert into public.accounting_entries (company_id,entry_number,entry_date,description,debit_account,credit_account,amount,currency,source_type,source_id,status,created_by) values ($1,$2,$3::date,$4,'11-Caixa/Bancos','21-Clientes',$5,'AOA','invoice_payment',$6,'posted',$7)",[companyId,entryNumber,input.data.payment_date,"Recebimento "+invoice.invoice_number,input.data.amount,invoice.id,userId]);
+    await client.query("insert into public.accounting_entries (company_id,entry_number,entry_date,description,debit_account,credit_account,amount,currency,source_type,source_id,status,created_by) values ($1,$2,$3::date,$4,'11-Caixa/Bancos','21-Clientes',$5,$8,'invoice_payment',$6,'posted',$7)",[companyId,entryNumber,input.data.payment_date,"Recebimento "+invoice.invoice_number,input.data.amount,invoice.id,userId,invoice.currency]);
     await client.query("insert into public.audit_logs (company_id,actor_user_id,action,entity_type,entity_id,metadata) values ($1,$2,'payment','invoice',$3,$4::jsonb)",[companyId,userId,invoice.id,JSON.stringify({invoice_number:invoice.invoice_number,amount:input.data.amount,payment_method:input.data.payment_method,new_paid_total:newPaid,status:newStatus})]);
     await client.query("commit");
   } catch(error) {await client.query("rollback");throw error;} finally {client.release();}
