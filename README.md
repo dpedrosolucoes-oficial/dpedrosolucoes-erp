@@ -126,3 +126,14 @@ Os novos percursos utilizam os caminhos de imagem definidos em `public/images/RE
 - Tabelas `public.import_shipments` e `public.import_shipment_documents`, ambas com RLS ativo e sem políticas públicas.
 - Alterações e criação de expedições são limitadas à empresa do utilizador e registadas em auditoria.
 - Os metadados de documentos têm tabela preparada; o carregamento de ficheiros para armazenamento ainda requer configuração e interface própria.
+
+
+## Receção de mercadorias e atualização de stock
+
+- `/dashboard/goods-receipts`: registo e histórico de guias de receção.
+- Cada receção fica associada a uma linha de encomenda de compra; o sistema valida o saldo pendente sob bloqueio transacional.
+- A receção parcial atualiza a quantidade recebida e o estado da encomenda.
+- Mercadoria conforme cria movimento de entrada em `stock_movements`; mercadoria danificada ou em quarentena fica registada sem aumentar stock disponível.
+- Tabelas `goods_receipts` e `goods_receipt_items`, com RLS ativo e sem políticas públicas.
+- A função transacional `register_goods_receipt` evita ultrapassar a quantidade encomendada e mantém a atualização da receção, da linha de compra e do movimento de stock na mesma transação.
+- A interface permite selecionar armazém, data, guia do fornecedor, responsável e observações de divergência.
