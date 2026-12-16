@@ -8,6 +8,11 @@ import { db } from "@/lib/db";
 
 const projectSchema = z.object({
   name: z.string().trim().min(3).max(180),
+  project_type: z.enum(["construction", "technology", "security", "energy", "interiors", "other"]),
+  client_id: z.string().uuid().optional(),
+  location: z.string().trim().max(300),
+  objectives: z.string().trim().max(2000),
+  responsible_employee_id: z.string().uuid().optional(),
   description: z.string().trim().max(2000),
   priority: z.enum(["low", "normal", "high", "urgent"]),
   start_date: z.string().optional(),
@@ -39,6 +44,11 @@ async function createProject(formData: FormData) {
   "use server";
   const parsed = projectSchema.safeParse({
     name: formData.get("name"),
+    project_type: formData.get("project_type"),
+    client_id: formData.get("client_id") || undefined,
+    location: formData.get("location") || "",
+    objectives: formData.get("objectives") || "",
+    responsible_employee_id: formData.get("responsible_employee_id") || undefined,
     description: formData.get("description") || "",
     priority: formData.get("priority"),
     start_date: formData.get("start_date") || "",
@@ -51,10 +61,13 @@ async function createProject(formData: FormData) {
   const code = `PRJ-${year}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
   await db.query(
     `insert into public.projects
-      (company_id, code, name, description, priority, start_date, due_date, budget, created_by)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-    [companyId, code, parsed.data.name, parsed.data.description || null, parsed.data.priority,
-      parsed.data.start_date || null, parsed.data.due_date || null, parsed.data.budget, userId],
+      (company_id, code, name, project_type, client_id, location, objectives, responsible_employee_id,
+       description, priority, start_date, due_date, budget, approved_budget, created_by)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$14)`,
+    [companyId, code, parsed.data.name, parsed.data.project_type, parsed.data.client_id || null,
+      parsed.data.location || null, parsed.data.objectives || null, parsed.data.responsible_employee_id || null,
+      parsed.data.description || null, parsed.data.priority, parsed.data.start_date || null,
+      parsed.data.due_date || null, parsed.data.budget, userId],
   );
   revalidatePath("/dashboard/projects");
   redirect("/dashboard/projects?saved=project");
@@ -116,12 +129,16 @@ const money = (value: string | number, currency: string) =>
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const query = await searchParams;
   const { companyId } = await requireProjectsContext();
-  const [projectsResult, tasksResult] = await Promise.all([
+  const [projectsResult, tasksResult, customersResult, employeesResult] = await Promise.all([
     db.query(
-      `select p.id, p.code, p.name, p.description, p.status, p.priority, p.start_date,
-              p.due_date, p.budget, p.currency, c.name as client_name,
+      `select p.id, p.code, p.name, p.project_type, p.location, p.description, p.objectives,
+              p.status, p.priority, p.start_date, p.due_date, p.budget, p.approved_budget, p.currency,
+              c.name as client_name,
+              (select e.full_name from public.employees e where e.id = p.responsible_employee_id and e.company_id = p.company_id) as responsible_name,
               count(t.id)::int as task_count,
-              count(t.id) filter (where t.status = 'done')::int as completed_tasks
+              count(t.id) filter (where t.status = 'done')::int as completed_tasks,
+              coalesce((select sum(ft.amount) from public.finance_transactions ft where ft.company_id = p.company_id and ft.project_id = p.id and ft.transaction_type = 'expense' and ft.status = 'posted'),0) as actual_expenses,
+              coalesce((select sum(ft.amount) from public.finance_transactions ft where ft.company_id = p.company_id and ft.project_id = p.id and ft.transaction_type = 'income' and ft.status = 'posted'),0) as actual_revenue
        from public.projects p
        left join public.customers c on c.id = p.client_id and c.company_id = p.company_id
        left join public.project_tasks t on t.project_id = p.id and t.company_id = p.company_id
@@ -139,19 +156,32 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
        order by t.due_date nulls last, t.created_at desc limit 100`,
       [companyId],
     ),
+    db.query("select id, name from public.customers where company_id = $1 order by name limit 500", [companyId]),
+    db.query("select id, full_name, job_title from public.employees where company_id = $1 and employment_status = 'active' order by full_name limit 500", [companyId]),
   ]);
   const projects = projectsResult.rows as {
-    id: string; code: string; name: string; description: string | null; status: string;
+    id: string; code: string; name: string; project_type: string; location: string | null;
+    description: string | null; objectives: string | null; status: string;
     priority: string; start_date: string | null; due_date: string | null;
-    budget: string | number; currency: string; client_name: string | null;
+    budget: string | number; approved_budget: string | number | null; currency: string;
+    client_name: string | null; responsible_name: string | null;
+    actual_expenses: string | number; actual_revenue: string | number;
     task_count: number; completed_tasks: number;
   }[];
   const tasks = tasksResult.rows as {
     id: string; project_id: string; title: string; status: string;
     priority: string; due_date: string | null; project_name: string;
   }[];
+  const customers = customersResult.rows as { id: string; name: string }[];
+  const employees = employeesResult.rows as { id: string; full_name: string; job_title: string | null }[];
   const active = projects.filter((project) => project.status === "active").length;
   const openTasks = tasks.filter((task) => task.status !== "done").length;
+  const totalRevenue = projects.reduce((sum, project) => sum + Number(project.actual_revenue), 0);
+  const totalCosts = projects.reduce((sum, project) => sum + Number(project.actual_expenses), 0);
+  const projectTypeLabel: Record<string, string> = {
+    construction: "Construção", technology: "Tecnologia", security: "Segurança eletrónica",
+    energy: "Energia", interiors: "Decoração de interiores", other: "Outro",
+  };
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
@@ -167,6 +197,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           <article className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Total de projetos</p><strong className="mt-2 block text-3xl">{projects.length}</strong></article>
           <article className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Projetos em execução</p><strong className="mt-2 block text-3xl">{active}</strong></article>
           <article className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Tarefas por concluir</p><strong className="mt-2 block text-3xl">{openTasks}</strong></article>
+          <article className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Receitas registadas</p><strong className="mt-2 block text-xl">{money(totalRevenue, "AOA")}</strong></article>
+          <article className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Despesas registadas</p><strong className="mt-2 block text-xl">{money(totalCosts, "AOA")}</strong></article>
         </section>
         <section className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-white p-6">
@@ -174,7 +206,14 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             <p className="mt-1 text-sm text-slate-500">Acompanhe instalações, segurança eletrónica, energia e outros serviços.</p>
             <form action={createProject} className="mt-5 grid gap-3">
               <label className="grid gap-1 text-sm font-medium">Nome do projeto *<input name="name" required minLength={3} maxLength={180} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal" placeholder="Instalação de videovigilância" /></label>
-              <label className="grid gap-1 text-sm font-medium">Descrição<textarea name="description" rows={2} maxLength={2000} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal" placeholder="Âmbito, localização e entregáveis." /></label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1 text-sm font-medium">Área do projeto<select name="project_type" className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal"><option value="construction">Construção</option><option value="technology">Tecnologia</option><option value="security">Segurança eletrónica</option><option value="energy">Energia</option><option value="interiors">Decoração de interiores</option><option value="other">Outro</option></select></label>
+                <label className="grid gap-1 text-sm font-medium">Cliente<select name="client_id" className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal"><option value="">Sem cliente associado</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></label>
+                <label className="grid gap-1 text-sm font-medium">Localização<input name="location" maxLength={300} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal" placeholder="Luanda, município..." /></label>
+                <label className="grid gap-1 text-sm font-medium">Responsável<select name="responsible_employee_id" className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal"><option value="">A definir</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.full_name}{employee.job_title ? ` · ${employee.job_title}` : ""}</option>)}</select></label>
+              </div>
+              <label className="grid gap-1 text-sm font-medium">Objetivos<textarea name="objectives" rows={2} maxLength={2000} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal" placeholder="Resultados e entregáveis esperados." /></label>
+              <label className="grid gap-1 text-sm font-medium">Descrição<textarea name="description" rows={2} maxLength={2000} className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal" placeholder="Âmbito técnico e observações." /></label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-1 text-sm font-medium">Prioridade<select name="priority" className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-normal"><option value="normal">Normal</option><option value="low">Baixa</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></label>
                 <label className="grid gap-1 text-sm font-medium">Orçamento (AOA)<input name="budget" type="number" min="0" step="0.01" defaultValue="0" className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal" /></label>
@@ -204,9 +243,11 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           {projects.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Ainda não existem projetos. Registe o primeiro projeto acima.</p> : <div className="mt-4 grid gap-4 md:grid-cols-2">{projects.map((project) => <article key={project.id} className="rounded-xl border border-slate-200 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-bold text-orange-600">{project.code}</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{projectStatus[project.status] ?? project.status}</span></div>
             <h3 className="mt-2 text-lg font-bold">{project.name}</h3>
+            <div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-orange-50 px-2.5 py-1 font-semibold text-orange-700">{projectTypeLabel[project.project_type] ?? project.project_type}</span>{project.client_name && <span className="rounded-full bg-slate-100 px-2.5 py-1">{project.client_name}</span>}</div>
             {project.description && <p className="mt-2 text-sm leading-6 text-slate-500">{project.description}</p>}
-            <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-500"><span>Prioridade: {priorityLabel[project.priority]}</span><span>Prazo: {project.due_date ? new Date(project.due_date).toLocaleDateString("pt-AO") : "Não definido"}</span><span>{project.task_count} tarefas · {project.completed_tasks} concluídas</span></div>
-            <p className="mt-3 font-semibold">{money(project.budget, project.currency)}</p>
+            {project.objectives && <p className="mt-2 text-sm"><strong>Objetivos:</strong> {project.objectives}</p>}
+            <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-500"><span>Local: {project.location || "Por definir"}</span><span>Responsável: {project.responsible_name || "Por atribuir"}</span><span>Prioridade: {priorityLabel[project.priority]}</span><span>Prazo: {project.due_date ? new Date(project.due_date).toLocaleDateString("pt-AO") : "Não definido"}</span><span>{project.task_count} tarefas · {project.completed_tasks} concluídas</span></div>
+            <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 text-sm"><div><span className="text-xs text-slate-500">Orçamento aprovado</span><p className="font-bold">{money(project.approved_budget ?? project.budget, project.currency)}</p></div><div><span className="text-xs text-slate-500">Despesas realizadas</span><p className="font-bold">{money(project.actual_expenses, project.currency)}</p></div><div><span className="text-xs text-slate-500">Receitas registadas</span><p className="font-bold">{money(project.actual_revenue, project.currency)}</p></div><div><span className="text-xs text-slate-500">Resultado registado</span><p className="font-bold">{money(Number(project.actual_revenue) - Number(project.actual_expenses), project.currency)}</p></div></div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${project.task_count ? Math.round(project.completed_tasks / project.task_count * 100) : 0}%` }} /></div>
           </article>)}</div>}
         </section>
