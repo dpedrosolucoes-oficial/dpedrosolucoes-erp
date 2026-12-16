@@ -15,6 +15,7 @@ const modules = [
   { href: "/dashboard/marketing", title: "Vídeos e publicidade", description: "Biblioteca de vídeos, campanhas e conteúdos promocionais do website.", icon: "🎬", group: "Comercial" as const, keywords: "marketing vídeos publicidade campanhas multimédia", status: "Disponível" as const },
   { href: "/dashboard/suppliers", title: "Fornecedores", description: "Parceiros, contactos e condições de fornecimento.", icon: "🏢", group: "Operações" as const, keywords: "parceiros compras", status: "Disponível" as const },
   { href: "/dashboard/supplier-offers", title: "Propostas de fornecedores", description: "Comparar preços, Incoterms, transporte e prazos de importação.", icon: "🌍", group: "Operações" as const, keywords: "importação cotações fornecedores propostas", status: "Disponível" as const },
+  { href: "/dashboard/supplier-documents", title: "Catálogos e PDFs", description: "Arquivo de catálogos, tabelas de preços e fichas técnicas recebidas por Gmail.", icon: "📑", group: "Operações" as const, keywords: "PDF catálogos fornecedores documentos anexos", status: "Disponível" as const },
   { href: "/dashboard/products", title: "Produtos e serviços", description: "Catálogo, referências, preços e serviços.", icon: "📦", group: "Operações" as const, keywords: "artigos catálogo serviços", status: "Disponível" as const },
   { href: "/dashboard/inventory", title: "Inventário", description: "Existências, armazéns e movimentos de stock.", icon: "🗃️", group: "Operações" as const, keywords: "stock armazém entradas saídas", status: "Disponível" as const },
   { href: "/dashboard/goods-receipts", title: "Receção de mercadorias", description: "Guias de receção, conferência de compras e entradas no stock.", icon: "📦", group: "Operações" as const, keywords: "receção mercadoria guia entrada stock compras", status: "Disponível" as const },
@@ -73,6 +74,7 @@ export default async function DashboardPage() {
           <Link href="/dashboard/finance" className="sidebar-link"><span>◉</span> Finanças</Link>
           <Link href="/dashboard/purchases" className="sidebar-link"><span>🛒</span> Compras</Link>
           <Link href="/dashboard/supplier-offers" className="sidebar-link"><span>🌍</span> Propostas de fornecedores</Link>
+          <Link href="/dashboard/supplier-documents" className="sidebar-link"><span>📑</span> Catálogos e PDFs</Link>
           <Link href="/dashboard/landed-costs" className="sidebar-link"><span>🧮</span> Custo posto em Luanda</Link>
           <Link href="/dashboard/reports" className="sidebar-link"><span>▥</span> Relatórios</Link>
           <Link href="/dashboard/employees" className="sidebar-link"><span>♙</span> Recursos Humanos</Link>
