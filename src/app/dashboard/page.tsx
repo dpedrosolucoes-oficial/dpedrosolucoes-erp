@@ -14,6 +14,7 @@ const modules = [
   { href: "/dashboard/projects", title: "Projetos e tarefas", description: "Planeamento de instalações, serviços, prazos, orçamento e execução.", icon: "🗂️", group: "Operações" as const, keywords: "projetos tarefas obras instalações prazos", status: "Disponível" as const },
   { href: "/dashboard/marketing", title: "Vídeos e publicidade", description: "Biblioteca de vídeos, campanhas e conteúdos promocionais do website.", icon: "🎬", group: "Comercial" as const, keywords: "marketing vídeos publicidade campanhas multimédia", status: "Disponível" as const },
   { href: "/dashboard/suppliers", title: "Fornecedores", description: "Parceiros, contactos e condições de fornecimento.", icon: "🏢", group: "Operações" as const, keywords: "parceiros compras", status: "Disponível" as const },
+  { href: "/dashboard/supplier-offers", title: "Propostas de fornecedores", description: "Comparar preços, Incoterms, transporte e prazos de importação.", icon: "🌍", group: "Operações" as const, keywords: "importação cotações fornecedores propostas", status: "Disponível" as const },
   { href: "/dashboard/products", title: "Produtos e serviços", description: "Catálogo, referências, preços e serviços.", icon: "📦", group: "Operações" as const, keywords: "artigos catálogo serviços", status: "Disponível" as const },
   { href: "/dashboard/inventory", title: "Inventário", description: "Existências, armazéns e movimentos de stock.", icon: "🗃️", group: "Operações" as const, keywords: "stock armazém entradas saídas", status: "Disponível" as const },
   { href: "/dashboard/purchases", title: "Compras", description: "Pedidos de compra e acompanhamento de fornecedores.", icon: "🛒", group: "Operações" as const, keywords: "aquisições encomendas", status: "Disponível" as const },
@@ -67,6 +68,7 @@ export default async function DashboardPage() {
           <Link href="/dashboard/inventory" className="sidebar-link"><span>▣</span> Inventário</Link>
           <Link href="/dashboard/finance" className="sidebar-link"><span>◉</span> Finanças</Link>
           <Link href="/dashboard/purchases" className="sidebar-link"><span>🛒</span> Compras</Link>
+          <Link href="/dashboard/supplier-offers" className="sidebar-link"><span>🌍</span> Propostas de fornecedores</Link>
           <Link href="/dashboard/reports" className="sidebar-link"><span>▥</span> Relatórios</Link>
           <Link href="/dashboard/employees" className="sidebar-link"><span>♙</span> Recursos Humanos</Link>
           <Link href="/dashboard/invoicing" className="sidebar-link"><span>▧</span> Faturação</Link>
