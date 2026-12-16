@@ -38,7 +38,7 @@ const productSchema = z.object({
   unit: z.string().trim().min(1).max(20),
   cost_price: z.coerce.number().min(0).max(999999999999),
   currency: z.enum(["AOA", "USD", "EUR", "CNY", "TRY", "ZAR"]),
-  markup_percent: z.coerce.number().min(0).max(500).default(25),
+  markup_percent: z.coerce.number().refine((value) => value === 25, "O acréscimo comercial é fixo em 25%."),
   supplier_id: z.string().uuid().or(z.literal("")),
   source_document: z.string().trim().max(180),
   pricing_basis: z.string().trim().max(300),
