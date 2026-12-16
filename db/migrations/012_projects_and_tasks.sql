@@ -19,6 +19,7 @@ create table if not exists public.projects (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint projects_company_code_unique unique (company_id, code),
+  constraint projects_company_id_unique unique (company_id, id),
   constraint projects_client_company_fk foreign key (company_id, client_id)
     references public.customers(company_id, id),
   constraint projects_date_range_check check (due_date is null or start_date is null or due_date >= start_date)
