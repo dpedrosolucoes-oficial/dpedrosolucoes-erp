@@ -9,7 +9,7 @@ Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comérci
 - Next.js 15, React 19 e TypeScript.
 - PostgreSQL através de `pg`.
 - Better Auth para autenticação e sessões.
-- Supabase PostgreSQL — projeto `dpedrosolucoes-erp`, região `eu-west-1`.
+- Supabase PostgreSQL — projeto `dpedrosolucoes-erp`, região `sa-east-1`.
 - Cloudflare Workers — serviço `dpedrosolucoes-erp` (destino de execução em preparação).
 - Nodemailer/SMTP para recuperação de palavra-passe.
 - Tailwind CSS 4, Zod e GitHub Actions.
@@ -84,3 +84,14 @@ Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, pro
 ## Vídeos e publicidade
 
 O website apresenta vídeos publicados na secção de publicidade. A gestão é feita em `/dashboard/marketing`, com controlo por empresa e perfil. A migração `011_marketing_media` cria a tabela com RLS ativado e sem políticas públicas; a leitura pública é feita apenas no servidor para conteúdos publicados. Nesta fase são aceites URLs HTTPS do YouTube, Vimeo ou MP4; upload direto de ficheiros e armazenamento Cloudflare R2 ainda não estão configurados.
+
+
+## Website institucional e navegação
+
+- `/empresa`: apresentação institucional, posicionamento e áreas de atuação.
+- `/servicos`: páginas de soluções em tecnologia, segurança, energia e decoração de interiores.
+- `/catalogo`: catálogo público e fluxo de pedido de cotação.
+- `/contactos`: formulário de contacto e perguntas frequentes.
+- `/dashboard/settings`: consulta do perfil empresarial associado e lista de preparação para produção.
+
+Os novos percursos utilizam os caminhos de imagem definidos em `public/images/README.md`. Os ficheiros fotográficos não foram inventados nem substituídos por imagens de instalações não verificadas; devem ser fornecidos ou aprovados pela empresa antes da publicação.
