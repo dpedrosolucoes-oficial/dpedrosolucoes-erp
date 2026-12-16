@@ -1,12 +1,19 @@
 # Migrações PostgreSQL — D.PEDRO SOLUÇÕES ERP
 
-As migrações são aplicadas na base PostgreSQL Supabase do projeto `dpedrosolucoes-erp`. O histórico do Supabase é a fonte de verdade para determinar o que já foi executado.
+A base de dados de destino é o projeto Supabase `dpedrosolucoes-erp` (São Paulo). O ledger Supabase é a fonte de verdade para saber o que foi aplicado; a existência de um ficheiro no GitHub não prova execução.
 
-## Estado confirmado
+## Estado verificado em 17-12-2026
 
-O ledger Supabase consultado em 15-12-2026 contém estas 9 migrações:
+- 20 migrações registadas no ledger, incluindo os módulos de projetos, fornecedores, documentos e serviços.
+- 45 tabelas no schema `public`.
+- RLS ativado nas 45 tabelas.
+- Empresa D.PEDRO SOLUÇÕES registada.
+- 9 fornecedores, 17 referências de documentos, 54 produtos e 8 serviços registados.
+- 0 perfis ativos associados à empresa. O acesso de administrador ainda não está provisionado.
 
-| Migração | Estado no Supabase |
+### Ledger consultado
+
+| Migração | Estado |
 |---|---|
 | 001_business_schema | Aplicada |
 | 002_operational_modules | Aplicada |
@@ -18,30 +25,48 @@ O ledger Supabase consultado em 15-12-2026 contém estas 9 migrações:
 | 009_public_quotation_tenant | Aplicada |
 | 010_hr_operational_extensions | Aplicada |
 | 011_marketing_media | Aplicada |
+| 012_projects_and_tasks | Aplicada |
+| 013_supplier_relationship_pipeline | Aplicada |
+| 014_supplier_offer_comparison | Aplicada |
+| 015_import_logistics_tracking | Aplicada |
+| 016_goods_receiving_and_stock_posting | Aplicada |
+| 016_goods_receipts_quality_control | Aplicada |
+| 017_import_landed_cost_approval | Aplicada |
+| complete_project_management_module | Aplicada |
+| supplier_catalogs_and_25_percent_pricing | Aplicada |
+| service_items_in_sales_and_invoicing | Aplicada |
 
-A migração 006 não aparece no ledger. Não renumerar nem assumir que um ficheiro local foi aplicado apenas por existir no repositório. Confirmar sempre o ledger antes de qualquer alteração.
+A migração 006 não aparece no ledger. Existem duas migrações com prefixo 016 e as migrações aplicadas mais recentes ainda têm nomes de ledger que não correspondem ao número do ficheiro. Não renumerar migrações já aplicadas.
 
-## Tabelas verificadas
+## Módulos e dados comerciais recentes
 
-O schema `public` contém 29 tabelas, incluindo empresas, perfis, clientes, fornecedores, produtos, armazéns, movimentos de stock, cotações, vendas, compras, finanças, auditoria, colaboradores, faturação interna, pagamentos, plano de contas, mensagens de contacto, pedidos de cotação, férias, assiduidade e processamento salarial.
+- `018_project_management_complete.sql`: amplia projetos e tarefas, cria marcos, equipas, materiais, medições e documentos e liga o projeto a vendas, compras, stock, finanças e faturação.
+- `019_supplier_catalogs_and_25_percent_pricing.sql`: acrescenta moeda, fornecedor, origem e margem aos produtos; cria arquivo de PDFs e tabela de serviços.
+- `020_service_items_in_sales_and_invoicing.sql`: permite que serviços com custo calculado sejam incluídos em cotações e faturas.
+- O preço de venda é calculado com acréscimo de 25% sobre o custo registado. Os serviços sem custo continuam sem preço de venda até se apurar a mão de obra, deslocação, materiais e outros custos.
+- Produtos com preço de catálogo/FOB estão marcados como referência. Frete, seguro, direitos aduaneiros, IVA e câmbio não são presumidos.
 
-Na última verificação, todas as 28 tabelas tinham RLS ativado e estavam vazias. **Ainda não foram confirmadas políticas RLS por tabela.** Não disponibilizar acesso público nem criar políticas genéricas. Cada política deve isolar dados por empresa e validar a identidade/associação do utilizador.
+## Autenticação e acesso
 
-## Better Auth
+A aplicação usa Better Auth com PostgreSQL. O ficheiro `src/lib/auth.ts` exige `DATABASE_URL` e `BETTER_AUTH_SECRET`; o hook de criação de utilizador cria um perfil inicial de função `staff`. As tabelas próprias do Better Auth ainda não foram confirmadas na base de dados consultada e não existe perfil ativo associado à empresa. Por isso, não declarar o login administrativo operacional até aplicar as migrações Better Auth no ambiente correto, criar/verificar a conta e provisionar o perfil de empresa/owner.
 
-As tabelas de autenticação Better Auth ainda não foram confirmadas no schema `public`. A migração Better Auth depende de uma ligação PostgreSQL privada válida. Não executar `npm run auth:migrate` até confirmar a base de dados de destino e o ambiente de execução.
+Não criar um utilizador, atribuir função owner ou enviar convite por email sem confirmação explícita e sem confirmar a identidade da conta.
+
+## Arquivos de fornecedores
+
+A tabela `supplier_documents` contém metadados, fornecedor, origem Gmail e estado de revisão. Os anexos originais continuam na caixa Gmail; o upload binário para um bucket privado do ERP ainda não foi configurado. Não apresentar o arquivo como cópia persistente dos PDFs.
 
 ## Procedimento seguro para novas migrações
 
-1. Confirmar o projeto e a base de dados de destino.
-2. Consultar o ledger de migrações e o schema atual.
+1. Confirmar projeto e base de dados de destino.
+2. Consultar o ledger e o schema atual.
 3. Fazer backup antes de alterações com dados reais.
 4. Rever SQL, chaves estrangeiras, índices, RLS e isolamento por `company_id`.
 5. Aplicar uma migração de cada vez.
 6. Confirmar o resultado no catálogo PostgreSQL e no ledger.
 7. Registar no GitHub o ficheiro e a documentação correspondente.
 
-Não configurar migrações como comando automático de pré-deploy até existir um mecanismo de controlo de versões e uma execução de teste comprovada.
+Não executar migrações automaticamente em pré-deploy até existir uma execução de teste comprovada e controlo de versões.
 
 ## Verificação SQL
 
@@ -56,13 +81,4 @@ from supabase_migrations.schema_migrations
 order by version;
 ```
 
-Não partilhar `DATABASE_URL`, passwords, tokens ou outros segredos em commits, issues ou mensagens.
-
-
-## Publicidade e vídeos
-
-`011_marketing_media` adiciona a biblioteca de vídeos e campanhas. A tabela tem RLS ativo e não possui políticas públicas; a aplicação usa consultas PostgreSQL server-side com `company_id`. A publicação pública limita-se a registos publicados e dentro do período de campanha. O upload de ficheiros ainda não está configurado: usar URLs HTTPS do YouTube, Vimeo ou MP4.
-
-## 018 — Gestão completa de projetos
-
-`018_project_management_complete.sql` amplia o módulo de projetos existente sem o recriar. Acrescenta classificação e localização do projeto, objetivos, responsável e orçamento aprovado; liga projetos a cotações, vendas, compras, movimentos de stock, faturação e transações financeiras; e cria estruturas para marcos, equipas, materiais, medições e documentos. As novas tabelas mantêm RLS ativo e políticas por empresa/perfil.
+Nunca colocar `DATABASE_URL`, passwords, tokens ou outros segredos em commits, issues ou mensagens.
