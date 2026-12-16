@@ -2,7 +2,7 @@
 
 Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, orientada inicialmente para Angola.
 
-> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 13 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
+> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 17 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
 
 ## Tecnologias e infraestrutura atual
 
@@ -33,7 +33,7 @@ npm run dev
 
 ## Estado da base de dados
 
-O projeto Supabase contém atualmente 31 tabelas no schema `public`, todas com RLS ativado. As tabelas de projetos e tarefas foram acrescentadas na migração `012_projects_and_tasks`. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
+O projeto Supabase contém atualmente 33 tabelas no schema `public`, todas com RLS ativado. As tabelas de projetos e tarefas foram acrescentadas na migração `012_projects_and_tasks`. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
 
 Migrações registadas no Supabase:
 
@@ -49,6 +49,11 @@ Migrações registadas no Supabase:
 - `011_marketing_media`
 - `012_projects_and_tasks`
 - `013_supplier_relationship_pipeline`
+- `014_supplier_offer_comparison`
+- `015_import_logistics_tracking`
+- `016_goods_receiving_and_stock_posting`
+- `016_goods_receipts_quality_control`
+- `017_import_landed_cost_approval`
 
 A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
 
@@ -154,3 +159,8 @@ Os novos percursos utilizam os caminhos de imagem definidos em `public/images/RE
 - Usa a função transacional `public.register_goods_receipt` e as tabelas existentes `goods_receipts` e `goods_receipt_items`; não cria um segundo fluxo paralelo de receção.
 - A página consulta as linhas pendentes e o histórico por empresa; o stock é atualizado pela rotina de receção existente.
 - A migração 016 reforça índices e RLS na tabela de receções. A separação de custos de importação por SKU e custo landed continua como etapa posterior.
+
+
+## Custo posto em Luanda e valorização de inventário
+
+O módulo `/dashboard/landed-costs` distribui frete, seguro, alfândega e manuseamento proporcionalmente ao valor das linhas da encomenda. A aprovação exige taxas cambiais introduzidas manualmente em AOA por unidade da moeda de compra e da expedição, e que todas as linhas da encomenda estejam totalmente recebidas. O sistema guarda o rateio e as taxas em `import_landed_cost_reviews` e `import_landed_cost_allocations`, regista auditoria e atualiza o custo médio ponderado dos produtos com quantidades recebidas em boas condições. Cada expedição só pode ser aprovada uma vez. Validar taxas com documentação bancária/aduaneira antes da aprovação.
