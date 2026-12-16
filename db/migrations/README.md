@@ -4,7 +4,7 @@ A base de dados de destino é o projeto Supabase `dpedrosolucoes-erp` (São Paul
 
 ## Estado verificado em 17-12-2026
 
-- 22 migrações registadas no ledger, incluindo os módulos de projetos, fornecedores, documentos e serviços.
+- 23 migrações registadas no ledger, incluindo os módulos de projetos, fornecedores, documentos e serviços.
 - 45 tabelas no schema `public`.
 - RLS ativado nas 45 tabelas.
 - Empresa D.PEDRO SOLUÇÕES registada.
@@ -37,6 +37,7 @@ A base de dados de destino é o projeto Supabase `dpedrosolucoes-erp` (São Paul
 | service_items_in_sales_and_invoicing | Aplicada |
 | fixed_25_percent_markup_policy | Aplicada |
 | automatic_product_sale_price_25_trigger | Aplicada |
+| unique_company_product_sku | Aplicada |
 
 A migração 006 não aparece no ledger. Existem duas migrações com prefixo 016 e as migrações aplicadas mais recentes ainda têm nomes de ledger que não correspondem ao número do ficheiro. Não renumerar migrações já aplicadas.
 
