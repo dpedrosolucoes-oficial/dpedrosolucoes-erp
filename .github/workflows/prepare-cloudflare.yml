@@ -1,0 +1,75 @@
+name: Prepare Cloudflare Workers build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "db/**"
+      - "next.config.ts"
+      - "postcss.config.mjs"
+      - ".github/workflows/prepare-cloudflare.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloudflare-preparation-main
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout existing ERP repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install current project dependencies
+        run: npm install
+
+      - name: Initialize Cloudflare Workers adapter without replacing the app
+        run: |
+          if [ ! -f cloudflare.config.ts ] || [ ! -f vite.config.ts ]; then
+            npx vinext init --platform=cloudflare --cdn-cache=none --data-cache=none --image-optimization=none --no-prerender --name dpedrosolucoes-erp
+          else
+            echo "Cloudflare vinext configuration already exists; preserving it."
+          fi
+
+      - name: Install generated Cloudflare dependencies
+        run: npm install
+
+      - name: Validate lint and TypeScript
+        run: |
+          npm run lint
+          npm run typecheck
+
+      - name: Build the actual application for Cloudflare
+        run: npm run build:vinext
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+          BETTER_AUTH_SECRET: ci-only-secret-that-is-at-least-32-characters-long
+          BETTER_AUTH_URL: http://localhost:3000
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          PUBLIC_CATALOG_COMPANY_ID: 8fc10325-339d-4369-a048-f13599fc001a
+
+      - name: Commit generated Cloudflare configuration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json vite.config.ts cloudflare.config.ts .gitignore
+          if git diff --cached --quiet; then
+            echo "No generated configuration changes to commit."
+          else
+            git commit -m "Configure existing ERP for Cloudflare Workers with vinext"
+            git push origin HEAD:main
+          fi
