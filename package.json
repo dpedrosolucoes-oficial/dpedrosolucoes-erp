@@ -12,10 +12,7 @@
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
-    "deploy:vinext": "vinext-cloudflare deploy",
-    "dev:next": "next dev",
-    "build:next": "next build",
-    "start:next": "next start"
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@vinext/cloudflare": "^1.5.1",
