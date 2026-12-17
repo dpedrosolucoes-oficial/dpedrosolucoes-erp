@@ -1,8 +1,13 @@
 import { Pool } from "pg";
+import { env } from "cloudflare:workers";
 
-const connectionString = process.env.DATABASE_URL;
+type WorkerDatabaseBindings = { HYPERDRIVE?: { connectionString?: string } };
+const workerBindings = env as unknown as WorkerDatabaseBindings;
+const connectionString = process.env.DATABASE_URL || workerBindings.HYPERDRIVE?.connectionString;
+const usingHyperdrive = !process.env.DATABASE_URL && Boolean(workerBindings.HYPERDRIVE?.connectionString);
+
 if (!connectionString && process.env.NODE_ENV === "production") {
-  throw new Error("DATABASE_URL não está configurada.");
+  throw new Error("Configure o binding HYPERDRIVE no Cloudflare ou DATABASE_URL no ambiente local.");
 }
 
 declare global {
@@ -12,9 +17,9 @@ declare global {
 export const db = globalThis.erpPostgresPool ?? new Pool({
   connectionString,
   max: 5,
-  idleTimeoutMillis: 30_000,
+  idleTimeoutMillis: 10_000,
   connectionTimeoutMillis: 10_000,
-  ssl: connectionString ? { rejectUnauthorized: true } : undefined,
+  ...(usingHyperdrive ? {} : connectionString ? { ssl: { rejectUnauthorized: true } } : {}),
 });
 
 if (process.env.NODE_ENV !== "production") globalThis.erpPostgresPool = db;
