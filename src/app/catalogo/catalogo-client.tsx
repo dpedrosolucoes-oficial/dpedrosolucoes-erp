@@ -2,13 +2,15 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 
-type Product = { id: string; name: string; category: string; description: string; icon: string; salePrice?: number | null; currency?: string; priceIsEstimate?: boolean; pricingBasis?: string; imageUrl?:string|null; videoUrl?:string|null; manufacturer?:string|null; origin?:string|null; partnerName?:string|null; kind?:"product"|"service" };
+type SoftwarePackage = {code:string;name:string;description:string|null;sale_price_aoa:number|string|null;acquisition_currency:string};
+type Product = { id: string; name: string; category: string; description: string; icon: string; salePrice?: number | null; currency?: string; priceIsEstimate?: boolean; pricingBasis?: string; imageUrl?:string|null; videoUrl?:string|null; manufacturer?:string|null; origin?:string|null; partnerName?:string|null; packages?:SoftwarePackage[]; kind?:"product"|"service" };
 type Testimonial = {customer_name:string;customer_company:string|null;title:string|null;testimonial:string;media_url:string|null;media_type:string};
 export function CatalogoClient({ products, testimonials=[] }: { products: Product[]; testimonials?:Testimonial[] }) {
   const categories = ["Todas", ...Array.from(new Set(products.map((product) => product.category)))];
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Todas");
   const [selected, setSelected] = useState<Record<string, number>>({});
+  const [selectedPackages,setSelectedPackages]=useState<Record<string,string>>({});
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -42,7 +44,7 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
       const response = await fetch("/api/cotacoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, items: selectedProducts.map((product) => ({ productId: product.id, productName: product.name, quantity: selected[product.id] })) }),
+        body: JSON.stringify({ ...form, observacoes: [form.observacoes,...selectedProducts.filter(p=>selectedPackages[p.id]).map(p=>`Pacote ${p.name}: ${selectedPackages[p.id]}`)].filter(Boolean).join("\\n"), items: selectedProducts.map((product) => ({ productId: product.id, productName: product.name, quantity: selected[product.id] })) }),
       });
       const data = (await response.json()) as { error?: string; reference?: string };
       if (!response.ok) { setFeedback({ type: "error", message: data.error ?? "Não foi possível registar o pedido. Tente novamente." }); return; }
@@ -81,6 +83,7 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
                 <p className="text-sm font-bold text-[#12243a]">{product.salePrice === null || product.salePrice === undefined ? "Preço sob orçamento" : new Intl.NumberFormat("pt-AO",{style:"currency",currency:"AOA",maximumFractionDigits:0}).format(product.salePrice)}</p>
                 {product.priceIsEstimate && <p className="mt-1 text-[10px] leading-4 text-amber-700">{product.salePrice == null ? "A taxa cambial ou o custo final aguarda validação." : "Preço de referência · confirmar encargos, transporte e disponibilidade."}</p>}
               </div>
+              {product.packages && product.packages.length>0 && <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-blue-800">Pacotes de software verificados</p>{product.packages.map(pkg=><label key={pkg.code} className="mt-2 flex items-start justify-between gap-2 text-xs text-slate-700"><span><strong>{pkg.name}</strong>{pkg.description&&<span className="block text-[10px] text-slate-500">{pkg.description}</span>}</span><span className="whitespace-nowrap font-bold">{pkg.sale_price_aoa===null?"Sob orçamento":new Intl.NumberFormat("pt-AO",{maximumFractionDigits:0}).format(Number(pkg.sale_price_aoa))+" AOA"}</span></label>)}<label className="mt-3 block text-[10px] font-semibold text-slate-700">Pacote pretendido<select value={selectedPackages[product.id]||""} onChange={e=>setSelectedPackages(v=>({...v,[product.id]:e.target.value}))} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs"><option value="">Escolher depois / indicar nas observações</option>{product.packages.map(pkg=><option key={pkg.code} value={pkg.name}>{pkg.name}</option>)}</select></label></div>}
               {product.videoUrl && <a href={product.videoUrl} target="_blank" rel="noreferrer" className="mt-3 text-xs font-semibold text-blue-700">Ver vídeo demonstrativo ↗</a>}
               <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
                 <span className="text-xs font-medium text-slate-500">{selected[product.id] ? `${selected[product.id]} selecionado(s)` : "Adicionar ao pedido"}</span>
