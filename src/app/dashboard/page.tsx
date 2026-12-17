@@ -31,6 +31,7 @@ const modules = [
   { href: "/dashboard/employees", title: "Recursos Humanos", description: "Colaboradores, departamentos e dados laborais.", icon: "🧑‍💼", group: "Administração" as const, keywords: "RH pessoal colaboradores salários", status: "Disponível" as const },
   { href: "/dashboard/invoicing", title: "Faturação", description: "Documentos comerciais e acompanhamento de cobranças.", icon: "🧾", group: "Comercial" as const, keywords: "faturas faturação clientes cobrança", status: "Disponível" as const },
   { href: "/dashboard/accounting", title: "Contabilidade", description: "Diário contabilístico e lançamentos de dupla entrada.", icon: "📚", group: "Administração" as const, keywords: "contas débito crédito diário contabilístico", status: "Disponível" as const },
+  { href: "/dashboard/users", title: "Utilizadores e perfis", description: "Criar associações, atribuir funções e controlar permissões por módulo.", icon: "🔐", group: "Administração" as const, keywords: "utilizadores perfis acessos permissões segurança", status: "Disponível" as const },
 ];
 
 export default async function DashboardPage() {
