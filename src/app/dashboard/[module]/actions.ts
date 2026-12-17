@@ -42,6 +42,10 @@ const productSchema = z.object({
   supplier_id: z.string().uuid().or(z.literal("")),
   source_document: z.string().trim().max(180),
   pricing_basis: z.string().trim().max(300),
+  image_url: z.string().trim().url().max(1000).refine((value) => value.startsWith("https://"), "A imagem deve utilizar HTTPS.").or(z.literal("")),
+  video_url: z.string().trim().url().max(1000).refine((value) => value.startsWith("https://"), "O vídeo deve utilizar HTTPS.").or(z.literal("")),
+  manufacturer: z.string().trim().max(180),
+  product_origin: z.string().trim().max(120),
 });
 
 async function requireCompany(roles: string[]) {
@@ -145,6 +149,10 @@ export async function createProduct(formData: FormData) {
     supplier_id: formData.get("supplier_id") || "",
     source_document: formData.get("source_document") || "",
     pricing_basis: formData.get("pricing_basis") || "",
+    image_url: formData.get("image_url") || "",
+    video_url: formData.get("video_url") || "",
+    manufacturer: formData.get("manufacturer") || "",
+    product_origin: formData.get("product_origin") || "",
   });
   if (!input.success) throw new Error("Dados de produto inválidos. Verifique os campos e os preços.");
 
@@ -156,11 +164,11 @@ export async function createProduct(formData: FormData) {
   const salePrice = Number((input.data.cost_price * (1 + input.data.markup_percent / 100)).toFixed(2));
   await createAuditedRecord(
     companyId, userId, "product",
-    "insert into public.products (company_id, sku, name, description, category, unit, cost_price, sale_price, currency, markup_percent, supplier_id, source_document, pricing_basis, price_is_estimate) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,nullif($11,'')::uuid,nullif($12,''),nullif($13,''),true) returning id",
+    "insert into public.products (company_id, sku, name, description, category, unit, cost_price, sale_price, currency, markup_percent, supplier_id, source_document, pricing_basis, price_is_estimate, image_url, video_url, manufacturer, product_origin) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,nullif($11,'')::uuid,nullif($12,''),nullif($13,''),true,nullif($14,''),nullif($15,''),nullif($16,''),nullif($17,'')) returning id",
     [companyId, input.data.sku || null, input.data.name, input.data.description || null,
       input.data.category || null, input.data.unit, input.data.cost_price, salePrice,
       input.data.currency, input.data.markup_percent, input.data.supplier_id,
-      input.data.source_document, input.data.pricing_basis],
+      input.data.source_document, input.data.pricing_basis, input.data.image_url, input.data.video_url, input.data.manufacturer, input.data.product_origin],
   );
   revalidatePath("/dashboard/products");
   redirect("/dashboard/products?saved=1");
@@ -174,6 +182,9 @@ export async function createService(formData: FormData) {
   const description = String(formData.get("description") || "").trim().slice(0, 2000);
   const unit = String(formData.get("unit") || "serviço").trim().slice(0, 20);
   const currency = String(formData.get("currency") || "AOA");
+  const imageUrl=String(formData.get("image_url")||"").trim();
+  const videoUrl=String(formData.get("video_url")||"").trim();
+  if ((imageUrl && !imageUrl.startsWith("https://")) || (videoUrl && !videoUrl.startsWith("https://"))) throw new Error("As imagens e os vídeos devem utilizar HTTPS.");
   const rawCost = String(formData.get("cost_price") || "").trim();
   const cost = rawCost === "" ? null : Number(rawCost);
   if (name.length < 2 || !category || !["AOA", "USD", "EUR"].includes(currency) || (cost !== null && (!Number.isFinite(cost) || cost < 0))) {
@@ -181,8 +192,8 @@ export async function createService(formData: FormData) {
   }
   await createAuditedRecord(
     companyId, userId, "service",
-    "insert into public.services(company_id,service_code,name,category,description,unit,cost_price,currency,markup_percent) values($1,nullif($2,''),$3,$4,nullif($5,''),$6,$7,$8,25) returning id",
-    [companyId, code, name, category, description, unit, cost, currency],
+    "insert into public.services(company_id,service_code,name,category,description,unit,cost_price,currency,markup_percent,image_url,video_url) values($1,nullif($2,''),$3,$4,nullif($5,''),$6,$7,$8,25,nullif($9,''),nullif($10,'')) returning id",
+    [companyId, code, name, category, description, unit, cost, currency, imageUrl, videoUrl],
   );
   revalidatePath("/dashboard/products");
   redirect("/dashboard/products?saved=1");
