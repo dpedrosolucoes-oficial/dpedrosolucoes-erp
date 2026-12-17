@@ -37,7 +37,7 @@ const productSchema = z.object({
   category: z.string().trim().max(120),
   unit: z.string().trim().min(1).max(20),
   cost_price: z.coerce.number().min(0).max(999999999999),
-  currency: z.enum(["AOA", "USD", "EUR", "CNY", "TRY", "ZAR"]),
+  currency: z.enum(["AOA", "USD", "EUR", "CNY", "TRY", "ZAR", "GBP", "BRL", "AED", "CAD", "CHF"]),
   markup_percent: z.coerce.number().refine((value) => value === 25, "O acréscimo comercial é fixo em 25%."),
   supplier_id: z.string().uuid().or(z.literal("")),
   source_document: z.string().trim().max(180),
@@ -187,7 +187,7 @@ export async function createService(formData: FormData) {
   if ((imageUrl && !imageUrl.startsWith("https://")) || (videoUrl && !videoUrl.startsWith("https://"))) throw new Error("As imagens e os vídeos devem utilizar HTTPS.");
   const rawCost = String(formData.get("cost_price") || "").trim();
   const cost = rawCost === "" ? null : Number(rawCost);
-  if (name.length < 2 || !category || !["AOA", "USD", "EUR"].includes(currency) || (cost !== null && (!Number.isFinite(cost) || cost < 0))) {
+  if (name.length < 2 || !category || !["AOA", "USD", "EUR", "CNY", "TRY", "ZAR", "GBP", "BRL", "AED", "CAD", "CHF"].includes(currency) || (cost !== null && (!Number.isFinite(cost) || cost < 0))) {
     throw new Error("Dados do serviço inválidos. O custo pode ficar por definir, mas deve ser preenchido antes de emitir uma cotação.");
   }
   await createAuditedRecord(
