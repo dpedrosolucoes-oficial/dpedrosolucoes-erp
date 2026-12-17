@@ -18,6 +18,32 @@ Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comérci
 ### Dados reais disponíveis para o gráfico
 Na consulta à base de dados (17/12/2026), o histórico dos últimos 14 dias mostrou 54 registos de produtos e 8 serviços em 16/12, mais 1 produto em 17/12. Vendas, pedidos de orçamento, compras, movimentos financeiros, movimentos de stock e projetos ainda estavam a zero. O painel gráfico inclui agora produtos e serviços para refletir essas atividades reais; não simula vendas nem outras operações. A base tinha 55 produtos e 8 serviços; a lista adicional de 1.021 linhas de fornecedores ainda aguarda importação.
 
+### Ligar Supabase ao Cloudflare Hyperdrive (passo privado de credenciais)
+
+O projeto Supabase ativo usa o host direto `db.kxazeesoxiffmmvdgxke.supabase.co`, base `postgres`, porta `5432`, região `eu-west-1`. Para Workers, a Cloudflare recomenda a ligação direta do Supabase (não o pooler); o Hyperdrive mantém o seu próprio pool. A cache do Hyperdrive fica desativada para evitar leituras desatualizadas de stock, saldos e preços.
+
+1. No Supabase, abra SQL Editor e crie um utilizador de runtime dedicado. Gere uma palavra-passe longa e única localmente; não a coloque no GitHub nem a envie por chat:
+   ```sql
+   create role dpedro_erp_runtime login password 'SUBSTITUIR_POR_UMA_SENHA_FORTE'
+     nosuperuser nocreatedb nocreaterole noinherit bypassrls;
+   grant connect on database postgres to dpedro_erp_runtime;
+   grant usage on schema public to dpedro_erp_runtime;
+   grant select, insert, update, delete on all tables in schema public to dpedro_erp_runtime;
+   grant usage, select, update on all sequences in schema public to dpedro_erp_runtime;
+   alter default privileges for role postgres in schema public
+     grant select, insert, update, delete on tables to dpedro_erp_runtime;
+   alter default privileges for role postgres in schema public
+     grant usage, select, update on sequences to dpedro_erp_runtime;
+   ```
+   Este utilizador não é superuser e não pode criar bases de dados nem papéis. Tem `BYPASSRLS` porque a aplicação usa consultas SQL server-side e valida a empresa/perfil nas suas ações; por isso, as rotas e ações privadas têm de continuar a validar sessão, papel e `company_id`. Nunca expor esta ligação no browser.
+2. No Cloudflare Dashboard, abra **Hyperdrive → Create configuration** e crie `dpedrosolucoes-erp-db` com ligação direta:
+   `postgres://dpedro_erp_runtime:SENHA@db.kxazeesoxiffmmvdgxke.supabase.co:5432/postgres`.
+   Desative a cache e limite as ligações de origem a 10. O Cloudflare testa a ligação ao criar a configuração.
+3. Copie o ID da configuração Hyperdrive e guarde-o como variável de repositório GitHub `HYPERDRIVE_ID` (Settings → Secrets and variables → Actions → Variables).
+4. Crie um token Cloudflare com a permissão **Edit Cloudflare Workers** e guarde-o como secret GitHub `CLOUDFLARE_API_TOKEN`. Não o coloque em ficheiros.
+5. Em Cloudflare → Workers & Pages → `dpedrosolucoes-erp` → Settings → Variables and Secrets, defina o secret `BETTER_AUTH_SECRET` com pelo menos 32 caracteres. A configuração já declara também os endereços `BETTER_AUTH_URL` e `NEXT_PUBLIC_SITE_URL` no domínio workers.dev.
+6. Depois de os dois valores GitHub e o secret Better Auth estarem configurados, execute novamente o workflow de preparação ou faça um commit. O workflow `deploy-cloudflare.yml` publica automaticamente a aplicação real quando a preparação termina com sucesso.
+
 ### Publicação real — sequência obrigatória
 0. **Preparação automatizada:** o workflow `.github/workflows/prepare-cloudflare.yml` prepara o adaptador Cloudflare/vinext de forma não destrutiva, executa lint, TypeScript e build Cloudflare, e grava os ficheiros de configuração gerados no mesmo repositório se o build passar. A publicação não é executada por esse workflow.
 1. **Compatibilidade:** o CI executou com sucesso `npm run lint`, `npm run typecheck`, `npm run build` e `npx vinext check` no commit anterior ao painel gráfico. Repetir o CI para cada novo commit e resolver todos os erros.
