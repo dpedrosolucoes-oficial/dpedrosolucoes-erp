@@ -11,6 +11,8 @@ const quotationSchema = z.object({
   email: z.string().trim().email().max(254),
   telefone: z.string().trim().min(5).max(40),
   observacoes: z.string().trim().max(3000).optional().default(""),
+  tipo_pedido: z.enum(["orcamento","encomenda"]).optional().default("orcamento"),
+  local_atendimento: z.enum(["online","loja_fisica","entrega"]).optional().default("online"),
   items: z.array(z.object({
     productId: z.string().trim().min(1).max(80),
     productName: z.string().trim().min(2).max(180),
@@ -42,10 +44,10 @@ export async function POST(request: Request) {
     const reference = `DPQ-${new Date().getUTCFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const result = await client.query<{ id: string }>(
       `insert into public.quotation_requests
-        (company_id, reference, contact_name, company_name, tax_number, email, phone, notes, status, source)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', 'public_catalog')
+        (company_id, reference, contact_name, company_name, tax_number, email, phone, notes, status, source, request_type, fulfillment_mode)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', 'public_catalog', $9, $10)
        returning id`,
-      [companyId, reference, data.nome, data.empresa, data.nif || null, data.email, data.telefone, data.observacoes || null],
+      [companyId, reference, data.nome, data.empresa, data.nif || null, data.email, data.telefone, data.observacoes || null, data.tipo_pedido === "encomenda" ? "order" : "quote", data.local_atendimento],
     );
     const quotationId = result.rows[0].id;
     const requestedCodes = [...new Set(data.items.map((item) => item.productId))];
