@@ -4,9 +4,9 @@ A base de dados de destino é o projeto Supabase `dpedrosolucoes-erp` (São Paul
 
 ## Estado verificado em 17-12-2026
 
-- 29 migrações registadas no ledger, incluindo câmbio AOA, encomendas e pacotes de software.
-- 48 tabelas no schema `public`.
-- RLS ativado nas 48 tabelas.
+- 30 migrações registadas no ledger, incluindo câmbio AOA, encomendas, pacotes de software e autenticação Better Auth.
+- 52 tabelas no schema `public`.
+- RLS ativado nas 52 tabelas.
 - Empresa D.PEDRO SOLUÇÕES registada.
 - 9 fornecedores, 17 referências de documentos, 54 produtos e 8 serviços registados.
 - 0 perfis ativos associados à empresa. O acesso de administrador ainda não está provisionado.
@@ -57,6 +57,8 @@ A migração 006 não aparece no ledger. Existem duas migrações com prefixo 01
 - Produtos com preço de catálogo/FOB estão marcados como referência. Frete, seguro, direitos aduaneiros, IVA e câmbio não são presumidos.
 - Foram registadas taxas de referência BNA consultadas para 16/12/2026: USD 913, EUR 977, GBP 1.163,65, ZAR 51,61, BRL 158,07, CNY 136,06, AED 248,57, CAD 631,53 e CHF 1.047,62. A taxa deve ser confirmada pelo administrador no momento da compra.
 - O produto KanawaSoft foi criado como item de software sob orçamento. A página pública kanawasoft.shop não estava acessível nesta verificação; pacotes e preços de aquisição permanecem por validar. /dashboard/software permite registar os pacotes e só publicar preços após confirmação documental.
+
+| 030_better_auth_core_schema | Aplicada |
 
 ## Gestão de pacotes de software
 
