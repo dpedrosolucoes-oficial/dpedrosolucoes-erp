@@ -2,7 +2,7 @@
 
 Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, orientada inicialmente para Angola.
 
-> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 29 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
+> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 31 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
 
 ## Tecnologias e infraestrutura atual
 
@@ -220,3 +220,6 @@ O módulo `/dashboard/landed-costs` distribui frete, seguro, alfândega e manuse
 - Depois de ativar o proprietário, remover o secret do ambiente Cloudflare. Nunca guardar esse código no GitHub nem partilhá-lo em mensagens.
 - A rota `/dashboard/users` permite associar contas Better Auth já registadas à empresa, atribuir perfis de administrador, gestor, finanças, comercial, armazém ou colaborador e ativar/desativar acessos. Só o proprietário pode atribuir ou gerir outros administradores; o perfil de proprietário não pode ser alterado nesta tela.
 - O importador de catálogos cria descrições de produto rastreáveis a partir do nome, categoria, unidade, fornecedor e documento de origem. A importação integral do CSV de 1.021 linhas continua dependente do primeiro proprietário ativo.
+
+- O catálogo CSV de fornecedores tem 1.021 linhas de produtos extraídas de seis listas de preços, com moedas e documentos de origem preservados. O importador gera uma descrição rastreável para cada artigo, mas a importação só pode ser executada por um perfil owner/admin/manager ativo.
+- O CSV não deve ser importado como preço final garantido: itens marcados como estimativa exigem revisão de validade, impostos, frete e custo posto em Luanda.
