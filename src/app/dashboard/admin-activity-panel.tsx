@@ -20,6 +20,7 @@ type MetricRow = {
   projects: number | string;
   customers: number | string;
   products: number | string;
+  services: number | string;
 };
 type ActivityRow = { occurred_at: string | Date; kind: string; label: string; detail: string | null };
 
@@ -30,6 +31,8 @@ const series = [
   { key: "finance", label: "Finanças", color: "#059669" },
   { key: "stock", label: "Stock", color: "#0891b2" },
   { key: "projects", label: "Projetos", color: "#db2777" },
+  { key: "products", label: "Produtos", color: "#4f46e5" },
+  { key: "services", label: "Serviços", color: "#65a30d" },
 ] as const;
 
 const number = (value: number | string) => Number(value) || 0;
