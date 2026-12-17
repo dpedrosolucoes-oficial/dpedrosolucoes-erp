@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
       # Build-time placeholders only: no production database connection is opened during the build.
@@ -37,6 +37,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       # Diagnostic only: vinext is Cloudflare's recommended Next.js path and is still beta.
       - run: npx --yes vinext check

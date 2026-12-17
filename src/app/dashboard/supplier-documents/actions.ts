@@ -27,6 +27,7 @@ function parseCsv(input: string): string[][] {
       row = [];
     } else field += ch;
   }
+  if (quoted) throw new Error("CSV inválido: existe um campo entre aspas sem fecho.");
   row.push(field);
   if (row.some((cell) => cell.trim() !== "")) rows.push(row);
   return rows;
@@ -54,6 +55,9 @@ export async function importSupplierCatalogCsv(formData: FormData) {
   const required = ["supplier_name","sku","name","category","unit","cost_price","currency","source_document","pricing_basis","price_is_estimate"];
   const positions = Object.fromEntries(required.map((key) => [key, headersRow.indexOf(key)]));
   if (required.some((key) => positions[key] < 0)) throw new Error("O CSV não tem todas as colunas obrigatórias do catálogo de fornecedores.");
+  if (required.some((key) => headersRow.filter((header) => header === key).length !== 1)) {
+    throw new Error("O CSV contém cabeçalhos obrigatórios repetidos.");
+  }
 
   const parsed = rows.slice(1).map((row, index) => {
     const value = (key: string) => (row[positions[key]] ?? "").trim();
@@ -61,15 +65,30 @@ export async function importSupplierCatalogCsv(formData: FormData) {
     const currency = value("currency").toUpperCase();
     const sku = value("sku");
     const name = value("name");
-    if (!sku || !name || !Number.isFinite(cost) || cost < 0 || !["AOA","USD","EUR","CNY","TRY","ZAR"].includes(currency)) {
-      throw new Error("Linha " + (index + 2) + ": referência, nome, custo ou moeda inválidos.");
+    const supplierName = value("supplier_name");
+    const sourceDocument = value("source_document");
+    const pricingBasis = value("pricing_basis");
+    const estimateRaw = value("price_is_estimate").toLowerCase();
+    if (!sku || !name || !supplierName || !sourceDocument || !pricingBasis ||
+        !Number.isFinite(cost) || cost < 0 ||
+        !["AOA","USD","EUR","CNY","TRY","ZAR"].includes(currency) ||
+        !["true","false"].includes(estimateRaw)) {
+      throw new Error("Linha " + (index + 2) + ": fornecedor, referência, nome, custo, moeda, documento, base de preço ou indicador de estimativa inválido.");
     }
     return {
-      supplier_name:value("supplier_name"), sku, name, category:value("category"), unit:value("unit") || "UN",
+      supplier_name:supplierName, sku, name, category:value("category"), unit:value("unit") || "UN",
       description:`${name}. Categoria: ${value("category")||"Não classificada"}. Unidade comercial: ${value("unit")||"UN"}. Fornecedor de referência: ${value("supplier_name")}. Referência de origem: ${value("source_document")}. Confirmar ficha técnica, disponibilidade, validade do preço, impostos e condições de entrega antes da venda.`,
-      cost_price:cost, currency, source_document:value("source_document"), pricing_basis:value("pricing_basis"),
-      price_is_estimate:value("price_is_estimate").toLowerCase() !== "false",
+      cost_price:cost, currency, source_document:sourceDocument, pricing_basis:pricingBasis,
+      price_is_estimate:estimateRaw === "true",
     };
+  });
+  const skuRows = new Map<string, number>();
+  parsed.forEach((row, index) => {
+    const previousRow = skuRows.get(row.sku);
+    if (previousRow !== undefined) {
+      throw new Error("Referência SKU duplicada no CSV: " + row.sku + " (linhas " + previousRow + " e " + (index + 2) + "). Corrija o ficheiro antes de importar.");
+    }
+    skuRows.set(row.sku, index + 2);
   });
   const supplierNames = [...new Set(parsed.map((row) => row.supplier_name))];
   const supplierResult = await db.query(
