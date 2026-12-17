@@ -41,7 +41,7 @@ O projeto Supabase ativo usa o host direto `db.kxazeesoxiffmmvdgxke.supabase.co`
    Desative a cache e limite as ligações de origem a 10. O Cloudflare testa a ligação ao criar a configuração.
 3. Copie o ID da configuração Hyperdrive e guarde-o como variável de repositório GitHub `HYPERDRIVE_ID` (Settings → Secrets and variables → Actions → Variables).
 4. Crie um token Cloudflare com a permissão **Edit Cloudflare Workers** e guarde-o como secret GitHub `CLOUDFLARE_API_TOKEN`. Não o coloque em ficheiros.
-5. Em Cloudflare → Workers & Pages → `dpedrosolucoes-erp` → Settings → Variables and Secrets, defina o secret `BETTER_AUTH_SECRET` com pelo menos 32 caracteres. A configuração já declara também os endereços `BETTER_AUTH_URL` e `NEXT_PUBLIC_SITE_URL` no domínio workers.dev.
+5. Em Cloudflare → Workers & Pages → `dpedrosolucoes-erp` → Settings → Variables and Secrets, defina os secrets `BETTER_AUTH_SECRET` (mínimo 32 caracteres) e `ERP_INITIAL_ADMIN_SETUP_TOKEN` (mínimo 32 caracteres, temporário). Depois de ativar o primeiro proprietário em `/setup/owner`, remova `ERP_INITIAL_ADMIN_SETUP_TOKEN`. A configuração já declara também os endereços `BETTER_AUTH_URL` e `NEXT_PUBLIC_SITE_URL` no domínio workers.dev.
 6. Depois de os dois valores GitHub e o secret Better Auth estarem configurados, execute novamente o workflow de preparação ou faça um commit. O workflow `deploy-cloudflare.yml` publica automaticamente a aplicação real quando a preparação termina com sucesso.
 
 ### Publicação real — sequência obrigatória
