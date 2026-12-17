@@ -106,7 +106,7 @@ export async function importSupplierCatalogCsv(formData: FormData) {
        select $1,x.sku,x.name,x.description,x.category,x.unit,x.cost_price,round(x.cost_price*1.25,2),x.currency,25,
               x.supplier_id,x.source_document,x.pricing_basis,x.price_is_estimate,true
        from jsonb_to_recordset($2::jsonb) as x(
-         supplier_id uuid, sku text, name text, category text, unit text, cost_price numeric,
+          supplier_id uuid, sku text, name text, description text, category text, unit text, cost_price numeric,
          currency text, source_document text, pricing_basis text, price_is_estimate boolean
        )
        where not exists(select 1 from public.products p where p.company_id=$1 and p.sku=x.sku)
