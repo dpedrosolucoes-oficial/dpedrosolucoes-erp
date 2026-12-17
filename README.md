@@ -4,6 +4,37 @@ Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comérci
 
 > **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 31 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
 
+## Estado atual e passos principais para publicar
+
+**Objetivo:** publicar o website e o ERP reais da D.PEDRO SOLUÇÕES num endereço Cloudflare Workers, mantendo o PostgreSQL Supabase como base de dados. Não apagar o repositório, os módulos, os dados empresariais nem as migrações existentes.
+
+### O que já está no código
+- Dashboard com módulos separados e rotas próprias.
+- Painel gráfico exclusivo para perfis `owner` e `admin`, com indicadores e atividades consultadas diretamente das tabelas de vendas, orçamentos, compras, finanças, movimentos de stock e projetos.
+- Gráfico diário dos últimos 14 dias, indicadores acumulados e lista de registos recentes; não cria dados fictícios.
+- Acesso ao painel de utilizadores/perfis e configuração inicial do proprietário.
+- Catálogo público, pedidos de orçamento/encomenda, ecrã de e-commerce e módulos de gestão.
+
+### Dados reais disponíveis para o gráfico
+Na última consulta à base de dados (17/12/2026), as tabelas de vendas, pedidos de orçamento, compras, movimentos financeiros, movimentos de stock e projetos ainda não tinham registos para a empresa. Por isso, o gráfico deve apresentar zero até existirem operações reais. A base tinha 55 produtos e 8 serviços; a lista adicional de 1.021 linhas de fornecedores ainda aguarda importação. O gráfico atual não simula vendas nem atividade.
+
+### Publicação real — sequência obrigatória
+1. **Compatibilidade:** o CI executou com sucesso `npm run lint`, `npm run typecheck`, `npm run build` e `npx vinext check` no commit anterior ao painel gráfico. Repetir o CI para cada novo commit e resolver todos os erros.
+2. **Preparar Cloudflare Workers:** executar e rever a migração não destrutiva `npx vinext init` no repositório existente, selecionar Cloudflare Workers e guardar no GitHub a configuração gerada (`vite.config.*`, `cloudflare.config.ts`/configuração de Worker e scripts de build/deploy que o CLI gerar). Não criar outro repositório.
+3. **Ligar a base de dados:** criar um binding Cloudflare Hyperdrive para a base PostgreSQL do projeto Supabase `dpedrosolucoes-erp`; adaptar `src/lib/db.ts` para usar o binding no Worker e manter `DATABASE_URL` apenas no desenvolvimento local. Não colocar a password do PostgreSQL no código nem no GitHub.
+4. **Configurar segredos no ambiente Cloudflare:** `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, `ERP_INITIAL_ADMIN_SETUP_TOKEN` (temporário para ativar o primeiro proprietário) e credenciais SMTP. O token inicial deve ser removido logo após a ativação. Segredos nunca entram no README, commits ou ficheiros públicos.
+5. **Publicar:** executar o build Cloudflare e publicar o Worker `dpedrosolucoes-erp` com o CLI compatível com a configuração gerada. Só publicar depois de Hyperdrive, autenticação e segredos estarem ligados. A primeira URL pública será o endereço `workers.dev`; depois associar um domínio próprio válido.
+6. **Ativar o proprietário:** criar a conta Better Auth com o e-mail oficial da empresa, iniciar sessão e concluir `/setup/owner` com o token temporário. Depois remover o token. Não criar contas ou passwords fictícias.
+7. **Importar o catálogo:** entrar em `/dashboard/supplier-documents` e importar o CSV de 1.021 produtos; confirmar fornecedores, SKUs, moedas, preços de origem, taxas aprovadas e custos logísticos antes de ativar preços de venda.
+8. **Testar ponta a ponta:** página inicial, catálogo, pedido de orçamento, encomenda online/loja física, autenticação, recuperação de palavra-passe, perfis, permissões por empresa, produtos, stock, compras, vendas, finanças, projetos, relatórios e gráficos. Fazer o teste com registos de teste identificados, sem os misturar com operações reais.
+9. **Substituir a pré-visualização antiga:** o Worker atualmente publicado em `workers.dev` serve uma demonstração HTML que guarda dados em `localStorage` e não envia pedidos à empresa. Não usar para dados reais nem anunciar como ERP. Depois da aplicação Next.js estar pronta, substituir essa demonstração pelo build real e validar a URL pública.
+
+### Endereço público
+- Worker/preview atualmente existente: [dpedrosolucoes-erp no Cloudflare Workers](https://dpedrosolucoes-erp.dpedrosolucoes-oficial.workers.dev).
+- **Aviso:** o endereço acima ainda aponta para a demonstração antiga, não para o ERP ligado ao Supabase. Não introduzir dados reais até a substituição e os testes de produção estarem concluídos.
+- O endereço final de produção só será confirmado depois do deploy do build real e de um teste HTTP da página inicial e das rotas principais.
+
+
 ## Tecnologias e infraestrutura atual
 
 - Next.js 15, React 19 e TypeScript.
@@ -72,7 +103,7 @@ A numeração 006 está ausente no ledger atual; não renumerar migrações já 
 
 ## Publicação Cloudflare — pendente
 
-O Worker `dpedrosolucoes-erp` existe, mas a verificação de infraestrutura identificou ausência de bindings e de configuração Hyperdrive. O código atual ainda lê `process.env.DATABASE_URL`; antes de publicar no Workers, adaptar e testar o acesso PostgreSQL para o binding Hyperdrive e validar a compatibilidade do Next.js com o adaptador escolhido.
+O Worker `dpedrosolucoes-erp` existe, mas a verificação de infraestrutura identificou ausência de bindings e de configuração Hyperdrive. O código atualmente publicado é uma demonstração HTML/localStorage, separada da aplicação Next.js; não é o website/ERP real. O código atual ainda lê `process.env.DATABASE_URL`; antes de publicar no Workers, adaptar e testar o acesso PostgreSQL para o binding Hyperdrive e validar a compatibilidade do Next.js com o adaptador escolhido.
 
 Não executar deploy de um Worker genérico como se fosse a aplicação Next.js. A publicação só fica concluída depois de: compatibilidade validada, binding Hyperdrive ligado ao PostgreSQL, segredos configurados no ambiente Cloudflare, autenticação Better Auth e migrações preparadas, build/deploy concluído e testes reais de ponta a ponta.
 
@@ -223,3 +254,10 @@ O módulo `/dashboard/landed-costs` distribui frete, seguro, alfândega e manuse
 
 - O catálogo CSV de fornecedores tem 1.021 linhas de produtos extraídas de seis listas de preços, com moedas e documentos de origem preservados. O importador gera uma descrição rastreável para cada artigo, mas a importação só pode ser executada por um perfil owner/admin/manager ativo.
 - O CSV não deve ser importado como preço final garantido: itens marcados como estimativa exigem revisão de validade, impostos, frete e custo posto em Luanda.
+
+
+## Painel gráfico do administrador
+
+O componente `src/app/dashboard/admin-activity-panel.tsx` consulta os dados reais do tenant e é mostrado apenas a perfis `owner` e `admin`. O gráfico apresenta contagens diárias de vendas, orçamentos, compras, finanças, movimentos de stock e projetos nos últimos 14 dias. Os cartões mostram os totais reais de vendas, orçamentos, compras, finanças, stock, projetos, clientes e produtos ativos. A lista recente apresenta registos reais de clientes, produtos, serviços e operações. Se ainda não houver movimentos, a interface apresenta zero e explica que não há atividade — não cria números, vendas, clientes ou testemunhos artificiais.
+
+O último CI completo anterior a este painel passou em lint, TypeScript, build e verificação preliminar `vinext check`. O novo painel e as alterações subsequentes ainda precisam de um novo CI verde antes do deploy.
