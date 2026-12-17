@@ -3,11 +3,17 @@ import { env } from "cloudflare:workers";
 import { Pool } from "pg";
 import nodemailer from "nodemailer";
 
-type WorkerDatabaseBindings = { HYPERDRIVE?: { connectionString?: string } };
-const workerBindings = env as unknown as WorkerDatabaseBindings;
+type WorkerRuntimeBindings = {
+  HYPERDRIVE?: { connectionString?: string };
+  BETTER_AUTH_SECRET?: string;
+  BETTER_AUTH_URL?: string;
+  NEXT_PUBLIC_SITE_URL?: string;
+};
+const workerBindings = env as unknown as WorkerRuntimeBindings;
 const databaseUrl = process.env.DATABASE_URL || workerBindings.HYPERDRIVE?.connectionString;
 const usingHyperdrive = !process.env.DATABASE_URL && Boolean(workerBindings.HYPERDRIVE?.connectionString);
-const authSecret = process.env.BETTER_AUTH_SECRET;
+const authSecret = process.env.BETTER_AUTH_SECRET || workerBindings.BETTER_AUTH_SECRET;
+const authBaseUrl = process.env.BETTER_AUTH_URL || workerBindings.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SITE_URL || workerBindings.NEXT_PUBLIC_SITE_URL;
 
 if (!databaseUrl) throw new Error("DATABASE_URL não está configurada.");
 if (!authSecret || authSecret.length < 32) {
@@ -51,12 +57,11 @@ function sendResetEmail(to: string, url: string) {
 
 export const auth = betterAuth({
   appName: "D.PEDRO SOLUÇÕES ERP",
-  baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SITE_URL,
+  baseURL: authBaseUrl,
   secret: authSecret,
   database: pool,
   trustedOrigins: [
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-    process.env.BETTER_AUTH_URL || "http://localhost:3000",
+    authBaseUrl || "http://localhost:3000",
   ],
   databaseHooks: {
     user: {
