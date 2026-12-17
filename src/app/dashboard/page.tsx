@@ -117,6 +117,7 @@ export default async function DashboardPage() {
                 : profile?.company_id
                   ? "A estrutura dos módulos está disponível. As operações serão ativadas após os testes de autorização e isolamento por empresa."
                   : "A sessão está autenticada, mas ainda não existe uma associação empresarial confirmada para esta conta."}</p>
+              {!profile?.company_id && !profileError && <Link href="/setup/owner" className="mt-3 inline-flex rounded-lg bg-[#12243a] px-4 py-2 text-xs font-bold text-white">Configurar proprietário da empresa</Link>}
             </div>
           </section>
           <ModuleWorkspace modules={modules} />
