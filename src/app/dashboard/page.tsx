@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SignOutButton } from "./sign-out-button";
 import { ModuleWorkspace } from "./module-workspace";
+import { AdminActivityPanel } from "./admin-activity-panel";
 
 const modules = [
   { href: "/dashboard/contacts", title: "Contactos", description: "Gestão centralizada de clientes, empresas e fornecedores.", icon: "📇", group: "Comercial" as const, keywords: "CRM contactos empresas clientes fornecedores", status: "Disponível" as const },
@@ -122,6 +123,7 @@ export default async function DashboardPage() {
             </div>
           </section>
           <ModuleWorkspace modules={modules} />
+          {profile?.company_id && ["owner", "admin"].includes(profile.role) && <AdminActivityPanel companyId={profile.company_id} />}
           <footer className="dashboard-footer">
             <span>D.PEDRO SOLUÇÕES, Lda. · ERP</span>
             <span>Ambiente de desenvolvimento · Módulos em validação</span>
