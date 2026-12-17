@@ -54,7 +54,7 @@ export async function saveCompanyExchangeRate(formData:FormData) {
     currency:z.enum(["USD","EUR","CNY","TRY","ZAR","GBP","BRL","AED","CAD","CHF"]),
     rate_to_aoa:z.coerce.number().positive().max(10000000),
     source:z.string().trim().min(3).max(180),
-    effective_date:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
+    effective_date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   });
   const parsed=schema.safeParse({
     currency:formData.get("currency"),
