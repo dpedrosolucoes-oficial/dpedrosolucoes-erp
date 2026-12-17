@@ -16,6 +16,9 @@ export default defineConfig({
       HYPERDRIVE: process.env.HYPERDRIVE_ID
         ? bindings.hyperdrive({ id: process.env.HYPERDRIVE_ID })
         : undefined,
+      BETTER_AUTH_SECRET: bindings.secret(),
+      BETTER_AUTH_URL: bindings.text("https://dpedrosolucoes-erp.dpedrosolucoes-oficial.workers.dev"),
+      NEXT_PUBLIC_SITE_URL: bindings.text("https://dpedrosolucoes-erp.dpedrosolucoes-oficial.workers.dev"),
     },
   }),
 });
