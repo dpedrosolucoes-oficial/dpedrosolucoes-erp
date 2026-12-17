@@ -23,7 +23,7 @@ export async function claimInitialOwner(formData:FormData){
     const company=await client.query("select id,business_email from public.companies where trade_name='D.PEDRO SOLUÇÕES' limit 1");
     const row=company.rows[0] as {id:string;business_email:string|null}|undefined;
     if(!row?.id||!row.business_email||session.user.email.toLowerCase()!==row.business_email.toLowerCase()) throw new Error("A sessão deve utilizar o e-mail comercial oficial da empresa.");
-    const profiles=await client.query("select count(*)::int as total from public.profiles");
+    const profiles=await client.query("select count(*)::int as total from public.profiles where company_id is not null or role in ('owner','admin')");
     if(Number(profiles.rows[0]?.total)!==0) throw new Error("A configuração inicial já não está disponível. Contacte o proprietário atual.");
     const claim=await client.query("insert into public.admin_bootstrap_claims(company_id,claimed_by) values($1,$2) on conflict do nothing returning company_id",[row.id,session.user.id]);
     if(!claim.rowCount) throw new Error("A configuração inicial já foi utilizada.");
