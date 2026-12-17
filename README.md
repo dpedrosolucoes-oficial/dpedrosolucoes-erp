@@ -59,7 +59,13 @@ Migrações registadas no Supabase:
 - `020_service_items_in_sales_and_invoicing`
 - `021_fixed_25_percent_markup_policy`
 - `022_automatic_product_sale_price_25_trigger`
-- `023_unique_company_product_sku`\n- `024_aoa_pricing_exchange_media_settings`\n- `025_ecommerce_order_and_fulfillment_modes`
+- `023_unique_company_product_sku`
+- `024_aoa_pricing_exchange_media_settings`
+- `025_ecommerce_order_and_fulfillment_modes`
+- `026_software_packages_and_acquisition_pricing`
+- `027_bna_reference_exchange_rates`
+- `028_policy_and_function_hardening`
+- `029_split_tenant_manager_write_policies`
 
 A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
 
