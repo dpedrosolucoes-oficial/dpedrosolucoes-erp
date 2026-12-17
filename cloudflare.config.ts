@@ -17,6 +17,7 @@ export default defineConfig({
         ? bindings.hyperdrive({ id: process.env.HYPERDRIVE_ID })
         : undefined,
       BETTER_AUTH_SECRET: bindings.secret(),
+      ERP_INITIAL_ADMIN_SETUP_TOKEN: bindings.secret(),
       BETTER_AUTH_URL: bindings.text("https://dpedrosolucoes-erp.dpedrosolucoes-oficial.workers.dev"),
       NEXT_PUBLIC_SITE_URL: bindings.text("https://dpedrosolucoes-erp.dpedrosolucoes-oficial.workers.dev"),
     },
