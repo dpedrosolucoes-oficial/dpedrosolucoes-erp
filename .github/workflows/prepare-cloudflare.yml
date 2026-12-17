@@ -10,6 +10,8 @@ on:
       - "package-lock.json"
       - "next.config.ts"
       - "postcss.config.mjs"
+      - "cloudflare.config.ts"
+      - "vite.config.ts"
       - ".github/workflows/prepare-cloudflare.yml"
   workflow_dispatch:
 
