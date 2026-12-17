@@ -92,7 +92,6 @@ export async function AdminActivityPanel({ companyId }: { companyId: string }) {
   const maxTotal = Math.max(1, ...daily.map((day) => series.reduce((sum, item) => sum + number(day[item.key]), 0)));
   const chartHeight = 150;
   const chartBottom = 184;
-  const chartTop = 22;
   const barWidth = 22;
   const step = 700 / Math.max(1, daily.length);
   const totalEvents = daily.reduce((sum, day) => sum + series.reduce((rowSum, item) => rowSum + number(day[item.key]), 0), 0);
