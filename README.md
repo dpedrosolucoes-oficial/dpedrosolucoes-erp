@@ -2,7 +2,7 @@
 
 Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, orientada inicialmente para Angola.
 
-> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 25 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
+> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 29 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
 
 ## Tecnologias e infraestrutura atual
 
@@ -33,7 +33,7 @@ npm run dev
 
 ## Estado da base de dados
 
-O projeto Supabase contém atualmente 45 tabelas no schema `public`, com RLS ativado. A empresa D.PEDRO SOLUÇÕES está registada, mas a conta proprietária ainda necessita de associação e validação. RLS ativado não significa que todas as políticas estejam concluídas: rever o isolamento por empresa antes de expor a Data API. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
+O projeto Supabase contém atualmente 48 tabelas no schema `public`, com RLS ativado. A empresa D.PEDRO SOLUÇÕES está registada, mas a conta proprietária ainda necessita de associação e validação. RLS ativado não significa que todas as políticas estejam concluídas: rever o isolamento por empresa antes de expor a Data API. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
 
 Migrações registadas no Supabase:
 
@@ -184,7 +184,7 @@ Os novos percursos utilizam os caminhos de imagem definidos em `public/images/RE
 O módulo `/dashboard/landed-costs` distribui frete, seguro, alfândega e manuseamento proporcionalmente ao valor das linhas da encomenda. A aprovação exige taxas cambiais introduzidas manualmente em AOA por unidade da moeda de compra e da expedição, e que todas as linhas da encomenda estejam totalmente recebidas. O sistema guarda o rateio e as taxas em `import_landed_cost_reviews` e `import_landed_cost_allocations`, regista auditoria e atualiza o custo médio ponderado dos produtos com quantidades recebidas em boas condições. Cada expedição só pode ser aprovada uma vez. Validar taxas com documentação bancária/aduaneira antes da aprovação.
 
 
-## Preços em AOA, câmbio e loja online — migração 024
+## Preços em AOA, câmbio e loja online — migrações 024–029
 
 - A migração `024_aoa_pricing_exchange_media_settings` cria `company_exchange_rates`, com taxa, fonte, data de vigência, aprovador e estado.
 - Foram registadas as referências BNA consultadas para 16/12/2026: USD/AOA 913 e EUR/AOA 977. São referências históricas de base; o administrador deve confirmar e atualizar as taxas usadas pela empresa.
@@ -197,4 +197,10 @@ O módulo `/dashboard/landed-costs` distribui frete, seguro, alfândega e manuse
 - A taxa cambial de referência não inclui encargos bancários, frete, seguro, alfândega, impostos ou custo de entrega. Não publicar como preço final garantido sem confirmação comercial.
 
 - A migração `025_ecommerce_order_and_fulfillment_modes` distingue pedidos de orçamento e encomenda e guarda a preferência do cliente: online, loja física ou entrega.
+- A migração `026_software_packages_and_acquisition_pricing` cria a gestão de pacotes de software, preços de aquisição, moeda, fontes e preço de revenda em AOA com margem de 25%.
+- A migração `027_bna_reference_exchange_rates` regista taxas de referência BNA consultadas em 16/12/2026 para GBP, ZAR, BRL, CNY, AED, CAD e CHF, além das taxas USD/EUR já registadas. São referências históricas e devem ser atualizadas pelo administrador antes de cada compra.
+- A migração `028_policy_and_function_hardening` define search_path nas funções de preços, reduz políticas RLS sobrepostas e remove um índice único redundante.
+- A migração `029_split_tenant_manager_write_policies` separa permissões de leitura e escrita por função nos módulos de projetos, serviços e documentos de fornecedores.
+- O produto `KANAWA-SOFT-001` foi adicionado ao catálogo como software sob orçamento. O domínio informado não esteve acessível para verificar nomes dos pacotes nem preços de aquisição. Não foram publicados valores fictícios.
+- A tela `/dashboard/software` permite registar cada pacote, preço de aquisição, fonte oficial e taxa de câmbio; só preços documentalmente verificados podem aparecer publicamente.
 - A área `/dashboard/ecommerce` é uma tela própria para acompanhar pedidos, estado, artigos e contacto do cliente.
