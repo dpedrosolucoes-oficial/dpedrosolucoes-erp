@@ -8,6 +8,8 @@ type DayRow = {
   finance: number | string;
   stock: number | string;
   projects: number | string;
+  products: number | string;
+  services: number | string;
 };
 type MetricRow = {
   sales: number | string;
@@ -46,6 +48,8 @@ export async function AdminActivityPanel({ companyId }: { companyId: string }) {
          union all select created_at::date, 'finance' from public.finance_transactions where company_id=$1 and created_at >= current_date - interval '13 days'
          union all select created_at::date, 'stock' from public.stock_movements where company_id=$1 and created_at >= current_date - interval '13 days'
          union all select created_at::date, 'projects' from public.projects where company_id=$1 and created_at >= current_date - interval '13 days'
+         union all select created_at::date, 'products' from public.products where company_id=$1 and created_at >= current_date - interval '13 days'
+         union all select created_at::date, 'services' from public.services where company_id=$1 and created_at >= current_date - interval '13 days'
        )
        select d.day,
          count(e.day) filter (where e.kind='sales')::int as sales,
@@ -53,7 +57,9 @@ export async function AdminActivityPanel({ companyId }: { companyId: string }) {
          count(e.day) filter (where e.kind='purchases')::int as purchases,
          count(e.day) filter (where e.kind='finance')::int as finance,
          count(e.day) filter (where e.kind='stock')::int as stock,
-         count(e.day) filter (where e.kind='projects')::int as projects
+         count(e.day) filter (where e.kind='projects')::int as projects,
+         count(e.day) filter (where e.kind='products')::int as products,
+         count(e.day) filter (where e.kind='services')::int as services
        from days d left join events e on e.day=d.day
        group by d.day order by d.day`,
       [companyId],
@@ -67,7 +73,8 @@ export async function AdminActivityPanel({ companyId }: { companyId: string }) {
         (select count(*) from public.stock_movements where company_id=$1)::int as stock,
         (select count(*) from public.projects where company_id=$1)::int as projects,
         (select count(*) from public.customers where company_id=$1)::int as customers,
-        (select count(*) from public.products where company_id=$1 and is_active=true)::int as products`,
+        (select count(*) from public.products where company_id=$1 and is_active=true)::int as products,
+        (select count(*) from public.services where company_id=$1 and is_active=true)::int as services`,
       [companyId],
     ),
     db.query<ActivityRow>(
@@ -117,6 +124,7 @@ export async function AdminActivityPanel({ companyId }: { companyId: string }) {
           ["Projetos", metrics?.projects ?? 0],
           ["Clientes", metrics?.customers ?? 0],
           ["Produtos ativos", metrics?.products ?? 0],
+          ["Serviços ativos", metrics?.services ?? 0],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-xl bg-slate-50 p-3">
             <p className="text-[11px] font-medium text-slate-500">{label}</p>
