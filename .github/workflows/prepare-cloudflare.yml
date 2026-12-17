@@ -6,6 +6,8 @@ on:
     paths:
       - "src/**"
       - "db/**"
+      - "package.json"
+      - "package-lock.json"
       - "next.config.ts"
       - "postcss.config.mjs"
       - ".github/workflows/prepare-cloudflare.yml"
