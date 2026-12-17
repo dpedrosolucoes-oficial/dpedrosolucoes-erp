@@ -2,7 +2,7 @@
 
 Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, orientada inicialmente para Angola.
 
-> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 17 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
+> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 24 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
 
 ## Tecnologias e infraestrutura atual
 
@@ -33,7 +33,7 @@ npm run dev
 
 ## Estado da base de dados
 
-O projeto Supabase contém atualmente 45 tabelas no schema `public`, todas com RLS ativado. As tabelas de projetos e tarefas foram acrescentadas na migração `012_projects_and_tasks`. As tabelas estão vazias e ainda não existe uma conta/empresa inicial associada. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
+O projeto Supabase contém atualmente 45 tabelas no schema `public`, com RLS ativado. A empresa D.PEDRO SOLUÇÕES está registada, mas a conta proprietária ainda necessita de associação e validação. RLS ativado não significa que todas as políticas estejam concluídas: rever o isolamento por empresa antes de expor a Data API. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
 
 Migrações registadas no Supabase:
 
@@ -59,7 +59,7 @@ Migrações registadas no Supabase:
 - `020_service_items_in_sales_and_invoicing`
 - `021_fixed_25_percent_markup_policy`
 - `022_automatic_product_sale_price_25_trigger`
-- `023_unique_company_product_sku`
+- `023_unique_company_product_sku`\n- `024_aoa_pricing_exchange_media_settings`
 
 A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
 
@@ -96,10 +96,10 @@ Clientes, fornecedores, produtos, inventário, vendas e cotações, compras, pro
 ## Catálogos de fornecedores, PDFs e regra comercial
 
 - `/dashboard/supplier-documents`: arquivo de documentos recebidos por Gmail, com fornecedor, tipo de PDF, data, moeda, Incoterm, notas e ligação para localizar o anexo original no Gmail.
-- A página de Catálogos e PDFs também recebe o CSV de produtos extraídos; o importador valida fornecedores, atualiza referências existentes, adiciona novos SKUs e aplica o acréscimo fixo de 25% sem conversão cambial.
+- A página de Catálogos e PDFs também recebe o CSV de produtos extraídos; o importador valida fornecedores, atualiza referências existentes, adiciona novos SKUs e aplica o acréscimo fixo de 25% e calcula preço de venda AOA com a taxa aprovada por moeda.
 - `/dashboard/products`: catálogo interno de produtos e serviços, com fornecedor, referência do documento, moeda original, custo, acréscimo e preço de venda.
 - O acréscimo comercial padrão é **25% sobre o custo registado**: preço de venda = custo × 1,25. A ação de criação de produto calcula o preço; a tabela services calcula o preço de serviço automaticamente quando o custo real for preenchido.
-- Produtos importados com preço FOB, catálogo ou custos ainda sem logística ficam assinalados como preço de referência. O sistema não converte USD/EUR para AOA sem taxa cambial aprovada e não trata automaticamente frete, seguro, direitos aduaneiros ou IVA.
+- Produtos importados com preço FOB, catálogo ou custos ainda sem logística ficam assinalados como preço de referência. O ERP preserva custo/moeda de origem e calcula o preço comercial em AOA com taxa aprovada. A taxa não substitui custo posto em Luanda: frete, seguro, direitos aduaneiros e IVA continuam a exigir apuramento.
 - A tabela supplier_documents regista metadados e referências dos PDFs. Os anexos originais continuam no Gmail; o upload dos binários para um bucket privado ainda não foi configurado.
 - Primeira carga comercial no Supabase: 9 fornecedores, 17 referências documentais, 54 produtos e 8 serviços. Os 54 produtos iniciais têm margem de 25% validada. Foi extraído um CSV de importação com 1.021 linhas com preço de seis listas/cotações: Acail (681), Sogeplast (179), XCH (52), SERE Furniture (91), Silverado (12) e Pattern (6). O CSV está pronto para importação pela página de Catálogos e PDFs; a carga integral ainda depende de um perfil administrativo ativo.
 - A carga inicial está associada à empresa D.PEDRO SOLUÇÕES. As fichas técnicas de inversores Pattern ficam marcadas para confirmação de correspondência exata do modelo antes de encomendar.
@@ -182,3 +182,16 @@ Os novos percursos utilizam os caminhos de imagem definidos em `public/images/RE
 ## Custo posto em Luanda e valorização de inventário
 
 O módulo `/dashboard/landed-costs` distribui frete, seguro, alfândega e manuseamento proporcionalmente ao valor das linhas da encomenda. A aprovação exige taxas cambiais introduzidas manualmente em AOA por unidade da moeda de compra e da expedição, e que todas as linhas da encomenda estejam totalmente recebidas. O sistema guarda o rateio e as taxas em `import_landed_cost_reviews` e `import_landed_cost_allocations`, regista auditoria e atualiza o custo médio ponderado dos produtos com quantidades recebidas em boas condições. Cada expedição só pode ser aprovada uma vez. Validar taxas com documentação bancária/aduaneira antes da aprovação.
+
+
+## Preços em AOA, câmbio e loja online — migração 024
+
+- A migração `024_aoa_pricing_exchange_media_settings` cria `company_exchange_rates`, com taxa, fonte, data de vigência, aprovador e estado.
+- Foram registadas as referências BNA consultadas para 16/12/2026: USD/AOA 913 e EUR/AOA 977. São referências históricas de base; o administrador deve confirmar e atualizar as taxas usadas pela empresa.
+- Os custos originais e a moeda do fornecedor permanecem preservados. `sale_price_aoa` calcula custo × 1,25 × taxa aprovada. Moedas sem taxa aprovada não recebem preço AOA e ficam sob orçamento.
+- O administrador/proprietário gere taxas e dados públicos da empresa em `/dashboard/settings`. A morada fica vazia até ser definida pelo administrador.
+- Produtos e serviços passam a suportar imagem e vídeo demonstrativo por URL, além de fabricante e origem nos produtos. Testemunhos só são públicos após confirmação de autorização e publicação.
+- A loja `/catalogo` apresenta preços AOA, imagens/vídeos quando fornecidos, e permite selecionar produtos/serviços para solicitar orçamento. O pedido pode indicar atendimento online, presencial ou entrega.
+- WhatsApp de contacto: +244 946 299 834. E-mail comercial: dpedrosolucoes.oficial@gmail.com.
+- Ainda não há upload direto de fotografias/vídeos configurado. As imagens reais devem ser carregadas e associadas ao SKU/nome do produto; não serão inventadas fotografias de marcas ou clientes.
+- A taxa cambial de referência não inclui encargos bancários, frete, seguro, alfândega, impostos ou custo de entrega. Não publicar como preço final garantido sem confirmação comercial.
