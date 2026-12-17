@@ -68,7 +68,8 @@ export default async function DashboardPage() {
         <nav className="sidebar-nav" aria-label="Áreas de gestão">
           <Link href="/dashboard/contacts" className="sidebar-link"><span>📇</span> Contactos</Link>
           <Link href="/dashboard/customers" className="sidebar-link"><span>♙</span> Clientes</Link>
-          <Link href="/dashboard/crm" className="sidebar-link"><span>🎯</span> CRM · Oportunidades</Link>\n          <Link href="/dashboard/ecommerce" className="sidebar-link"><span>🛍️</span> E-commerce</Link>
+          <Link href="/dashboard/crm" className="sidebar-link"><span>🎯</span> CRM · Oportunidades</Link>
+          <Link href="/dashboard/ecommerce" className="sidebar-link"><span>🛍️</span> E-commerce</Link>
           <Link href="/dashboard/sales" className="sidebar-link"><span>▤</span> Vendas</Link>
           <Link href="/dashboard/projects" className="sidebar-link"><span>🗂️</span> Projetos e tarefas</Link>
           <Link href="/dashboard/marketing" className="sidebar-link"><span>🎬</span> Vídeos e publicidade</Link>
