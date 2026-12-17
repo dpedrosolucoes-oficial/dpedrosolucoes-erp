@@ -211,3 +211,12 @@ O módulo `/dashboard/landed-costs` distribui frete, seguro, alfândega e manuse
 - O produto `KANAWA-SOFT-001` foi adicionado ao catálogo como software sob orçamento. O domínio informado não esteve acessível para verificar nomes dos pacotes nem preços de aquisição. Não foram publicados valores fictícios.
 - A tela `/dashboard/software` permite registar cada pacote, preço de aquisição, fonte oficial e taxa de câmbio; só preços documentalmente verificados podem aparecer publicamente.
 - A área `/dashboard/ecommerce` é uma tela própria para acompanhar pedidos, estado, artigos e contacto do cliente.
+
+
+## Perfis administrativos e segurança de acesso
+
+- A migração de bootstrap de proprietário foi aplicada na base de dados e está versionada em `db/migrations/031_secure_first_owner_bootstrap.sql`. O ledger do Supabase conserva o nome de execução `026_secure_first_owner_bootstrap` porque a aplicação direta ocorreu antes da normalização do nome do ficheiro.
+- A rota `/setup/owner` permite reclamar a primeira conta de proprietário apenas com sessão autenticada no e-mail comercial da empresa e o secret de uso único `ERP_INITIAL_ADMIN_SETUP_TOKEN` (mínimo 32 caracteres), configurado no ambiente Cloudflare. A tabela `admin_bootstrap_claims` impede uma segunda utilização.
+- Depois de ativar o proprietário, remover o secret do ambiente Cloudflare. Nunca guardar esse código no GitHub nem partilhá-lo em mensagens.
+- A rota `/dashboard/users` permite associar contas Better Auth já registadas à empresa, atribuir perfis de administrador, gestor, finanças, comercial, armazém ou colaborador e ativar/desativar acessos. Só o proprietário pode atribuir ou gerir outros administradores; o perfil de proprietário não pode ser alterado nesta tela.
+- O importador de catálogos cria descrições de produto rastreáveis a partir do nome, categoria, unidade, fornecedor e documento de origem. A importação integral do CSV de 1.021 linhas continua dependente do primeiro proprietário ativo.
