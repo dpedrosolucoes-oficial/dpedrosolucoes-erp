@@ -14,6 +14,7 @@ const modules = [
   { href: "/dashboard/projects", title: "Projetos e tarefas", description: "Planeamento de instalações, serviços, prazos, orçamento e execução.", icon: "🗂️", group: "Operações" as const, keywords: "projetos tarefas obras instalações prazos", status: "Disponível" as const },
   { href: "/dashboard/marketing", title: "Vídeos e publicidade", description: "Biblioteca de vídeos, campanhas e conteúdos promocionais do website.", icon: "🎬", group: "Comercial" as const, keywords: "marketing vídeos publicidade campanhas multimédia", status: "Disponível" as const },
   { href: "/dashboard/testimonials", title: "Testemunhos de clientes", description: "Registar trabalhos entregues, avaliações reais e vídeos autorizados por clientes.", icon: "⭐", group: "Comercial" as const, keywords: "testemunhos avaliações prova social entregas", status: "Disponível" as const },
+  { href: "/dashboard/software", title: "Software e licenças", description: "Gerir aplicações, pacotes, preços de aquisição e revenda em AOA.", icon: "💻", group: "Comercial" as const, keywords: "software aplicações licenças KanawaSoft pacotes", status: "Disponível" as const },
   { href: "/dashboard/suppliers", title: "Fornecedores", description: "Parceiros, contactos e condições de fornecimento.", icon: "🏢", group: "Operações" as const, keywords: "parceiros compras", status: "Disponível" as const },
   { href: "/dashboard/supplier-offers", title: "Propostas de fornecedores", description: "Comparar preços, Incoterms, transporte e prazos de importação.", icon: "🌍", group: "Operações" as const, keywords: "importação cotações fornecedores propostas", status: "Disponível" as const },
   { href: "/dashboard/supplier-documents", title: "Catálogos e PDFs", description: "Arquivo de catálogos, tabelas de preços e fichas técnicas recebidas por Gmail.", icon: "📑", group: "Operações" as const, keywords: "PDF catálogos fornecedores documentos anexos", status: "Disponível" as const },
@@ -71,6 +72,7 @@ export default async function DashboardPage() {
           <Link href="/dashboard/projects" className="sidebar-link"><span>🗂️</span> Projetos e tarefas</Link>
           <Link href="/dashboard/marketing" className="sidebar-link"><span>🎬</span> Vídeos e publicidade</Link>
           <Link href="/dashboard/testimonials" className="sidebar-link"><span>⭐</span> Testemunhos</Link>
+          <Link href="/dashboard/software" className="sidebar-link"><span>💻</span> Software e licenças</Link>
           <Link href="/dashboard/products" className="sidebar-link"><span>◇</span> Produtos</Link>
           <Link href="/dashboard/inventory" className="sidebar-link"><span>▣</span> Inventário</Link>
           <Link href="/dashboard/finance" className="sidebar-link"><span>◉</span> Finanças</Link>
