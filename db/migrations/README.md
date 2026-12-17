@@ -4,9 +4,9 @@ A base de dados de destino é o projeto Supabase `dpedrosolucoes-erp` (São Paul
 
 ## Estado verificado em 17-12-2026
 
-- 23 migrações registadas no ledger, incluindo os módulos de projetos, fornecedores, documentos e serviços.
-- 45 tabelas no schema `public`.
-- RLS ativado nas 45 tabelas.
+- 29 migrações registadas no ledger, incluindo câmbio AOA, encomendas e pacotes de software.
+- 48 tabelas no schema `public`.
+- RLS ativado nas 48 tabelas.
 - Empresa D.PEDRO SOLUÇÕES registada.
 - 9 fornecedores, 17 referências de documentos, 54 produtos e 8 serviços registados.
 - 0 perfis ativos associados à empresa. O acesso de administrador ainda não está provisionado.
@@ -41,6 +41,13 @@ A base de dados de destino é o projeto Supabase `dpedrosolucoes-erp` (São Paul
 
 A migração 006 não aparece no ledger. Existem duas migrações com prefixo 016 e as migrações aplicadas mais recentes ainda têm nomes de ledger que não correspondem ao número do ficheiro. Não renumerar migrações já aplicadas.
 
+| 024_aoa_pricing_exchange_media_settings | Aplicada |
+| 025_ecommerce_order_and_fulfillment_modes | Aplicada |
+| 026_software_packages_and_acquisition_pricing | Aplicada |
+| 027_bna_reference_exchange_rates | Aplicada |
+| 028_policy_and_function_hardening | Aplicada |
+| 029_split_tenant_manager_write_policies | Aplicada |
+
 ## Módulos e dados comerciais recentes
 
 - `018_project_management_complete.sql`: amplia projetos e tarefas, cria marcos, equipas, materiais, medições e documentos e liga o projeto a vendas, compras, stock, finanças e faturação.
@@ -48,6 +55,12 @@ A migração 006 não aparece no ledger. Existem duas migrações com prefixo 01
 - `020_service_items_in_sales_and_invoicing.sql`: permite que serviços com custo calculado sejam incluídos em cotações e faturas.
 - O preço de venda é calculado com acréscimo fixo de 25% sobre o custo registado; a base de dados impede percentagens diferentes e um trigger recalcula automaticamente o preço de cada produto quando o custo muda. Os serviços sem custo continuam sem preço de venda até se apurar a mão de obra, deslocação, materiais e outros custos.
 - Produtos com preço de catálogo/FOB estão marcados como referência. Frete, seguro, direitos aduaneiros, IVA e câmbio não são presumidos.
+- Foram registadas taxas de referência BNA consultadas para 16/12/2026: USD 913, EUR 977, GBP 1.163,65, ZAR 51,61, BRL 158,07, CNY 136,06, AED 248,57, CAD 631,53 e CHF 1.047,62. A taxa deve ser confirmada pelo administrador no momento da compra.
+- O produto KanawaSoft foi criado como item de software sob orçamento. A página pública kanawasoft.shop não estava acessível nesta verificação; pacotes e preços de aquisição permanecem por validar. /dashboard/software permite registar os pacotes e só publicar preços após confirmação documental.
+
+## Gestão de pacotes de software
+
+A tabela software_packages guarda código, nome, descrição, preço de aquisição e moeda, preço de revenda em AOA, taxa de câmbio, fonte documental e estado de verificação. Apenas pacotes ativos e com preço documentalmente verificado são mostrados ao público. A margem está fixada em 25%. A tela /dashboard/software permite à administração manter os pacotes.
 
 ## Autenticação e acesso
 
