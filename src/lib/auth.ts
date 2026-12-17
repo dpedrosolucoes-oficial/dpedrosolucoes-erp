@@ -1,8 +1,12 @@
 import { betterAuth } from "better-auth";
+import { env } from "cloudflare:workers";
 import { Pool } from "pg";
 import nodemailer from "nodemailer";
 
-const databaseUrl = process.env.DATABASE_URL;
+type WorkerDatabaseBindings = { HYPERDRIVE?: { connectionString?: string } };
+const workerBindings = env as unknown as WorkerDatabaseBindings;
+const databaseUrl = process.env.DATABASE_URL || workerBindings.HYPERDRIVE?.connectionString;
+const usingHyperdrive = !process.env.DATABASE_URL && Boolean(workerBindings.HYPERDRIVE?.connectionString);
 const authSecret = process.env.BETTER_AUTH_SECRET;
 
 if (!databaseUrl) throw new Error("DATABASE_URL não está configurada.");
@@ -13,9 +17,9 @@ if (!authSecret || authSecret.length < 32) {
 const pool = new Pool({
   connectionString: databaseUrl,
   max: 5,
-  idleTimeoutMillis: 30_000,
+  idleTimeoutMillis: 10_000,
   connectionTimeoutMillis: 10_000,
-  ssl: { rejectUnauthorized: true },
+  ...(usingHyperdrive ? {} : { ssl: { rejectUnauthorized: true } }),
 });
 
 function sendResetEmail(to: string, url: string) {
