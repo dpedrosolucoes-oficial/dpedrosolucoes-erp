@@ -12,7 +12,7 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
-  const [form, setForm] = useState({ nome: "", empresa: "", nif: "", email: "", telefone: "", observacoes: "", local_atendimento:"online" });
+  const [form, setForm] = useState({ nome: "", empresa: "", nif: "", email: "", telefone: "", observacoes: "", local_atendimento:"online", tipo_pedido:"orcamento" });
 
   const visibleProducts = useMemo(() => products.filter((product) => {
     const matchesCategory = category === "Todas" || product.category === category;
@@ -48,7 +48,7 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
       if (!response.ok) { setFeedback({ type: "error", message: data.error ?? "Não foi possível registar o pedido. Tente novamente." }); return; }
       setFeedback({ type: "success", message: `Pedido registado com sucesso. Referência: ${data.reference}. A equipa comercial poderá entrar em contacto.` });
       setSelected({});
-      setForm({ nome: "", empresa: "", nif: "", email: "", telefone: "", observacoes: "", local_atendimento:"online" });
+      setForm({ nome: "", empresa: "", nif: "", email: "", telefone: "", observacoes: "", local_atendimento:"online", tipo_pedido:"orcamento" });
       setFormOpen(false);
     } catch { setFeedback({ type: "error", message: "Não foi possível contactar o servidor. Verifique a ligação e tente novamente." }); }
     finally { setBusy(false); }
@@ -110,7 +110,8 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
               <label className="text-xs font-semibold text-slate-700">NIF<input maxLength={40} value={form.nif} onChange={(e) => setForm({ ...form, nif: e.target.value })} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm font-normal outline-none focus:border-orange-500" /></label>
               <label className="text-xs font-semibold text-slate-700">E-mail *<input required type="email" maxLength={254} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm font-normal outline-none focus:border-orange-500" /></label>
               <label className="text-xs font-semibold text-slate-700 sm:col-span-2">Telefone / WhatsApp *<input required type="tel" maxLength={40} value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} placeholder="+244 ..." className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm font-normal outline-none focus:border-orange-500" /></label>
-              <label className="text-xs font-semibold text-slate-700 sm:col-span-2">Onde prefere ser atendido?<select value={form.local_atendimento} onChange={(e)=>setForm({...form,local_atendimento:e.target.value})} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm font-normal"><option value="online">Online / WhatsApp</option><option value="loja_fisica">Loja física / presencial</option><option value="entrega">Entrega no endereço indicado</option></select></label>
+              <label className="text-xs font-semibold text-slate-700">Pretende solicitar?<select value={form.tipo_pedido} onChange={(e)=>setForm({...form,tipo_pedido:e.target.value})} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm font-normal"><option value="orcamento">Orçamento / cotação</option><option value="encomenda">Encomenda de produto ou serviço</option></select></label>
+              <label className="text-xs font-semibold text-slate-700">Onde prefere ser atendido?<select value={form.local_atendimento} onChange={(e)=>setForm({...form,local_atendimento:e.target.value})} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm font-normal"><option value="online">Online / WhatsApp</option><option value="loja_fisica">Loja física / presencial</option><option value="entrega">Entrega no endereço indicado</option></select></label>
             </div>
             <label className="block text-xs font-semibold text-slate-700">Observações<textarea rows={3} maxLength={3000} value={form.observacoes} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} placeholder="Indique requisitos, marcas pretendidas ou local de entrega." className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm font-normal outline-none focus:border-orange-500" /></label>
             <p className="text-[11px] leading-5 text-slate-500">O pedido será analisado pela equipa comercial. O envio não constitui confirmação de stock, preço final ou pagamento.</p>
