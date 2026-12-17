@@ -2,7 +2,7 @@
 
 Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comércio e Prestação de Serviços, Lda.**, orientada inicialmente para Angola.
 
-> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 24 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
+> **Estado real:** código Next.js 15/React 19 existente; base Supabase criada e com 25 migrações registadas; Worker Cloudflare criado, mas ainda sem binding Hyperdrive nem publicação funcional da aplicação. O ERP não deve ser considerado operacional ou pronto para produção.
 
 ## Tecnologias e infraestrutura atual
 
@@ -59,7 +59,7 @@ Migrações registadas no Supabase:
 - `020_service_items_in_sales_and_invoicing`
 - `021_fixed_25_percent_markup_policy`
 - `022_automatic_product_sale_price_25_trigger`
-- `023_unique_company_product_sku`\n- `024_aoa_pricing_exchange_media_settings`
+- `023_unique_company_product_sku`\n- `024_aoa_pricing_exchange_media_settings`\n- `025_ecommerce_order_and_fulfillment_modes`
 
 A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
 
@@ -195,3 +195,6 @@ O módulo `/dashboard/landed-costs` distribui frete, seguro, alfândega e manuse
 - WhatsApp de contacto: +244 946 299 834. E-mail comercial: dpedrosolucoes.oficial@gmail.com.
 - Ainda não há upload direto de fotografias/vídeos configurado. As imagens reais devem ser carregadas e associadas ao SKU/nome do produto; não serão inventadas fotografias de marcas ou clientes.
 - A taxa cambial de referência não inclui encargos bancários, frete, seguro, alfândega, impostos ou custo de entrega. Não publicar como preço final garantido sem confirmação comercial.
+
+- A migração `025_ecommerce_order_and_fulfillment_modes` distingue pedidos de orçamento e encomenda e guarda a preferência do cliente: online, loja física ou entrega.
+- A área `/dashboard/ecommerce` é uma tela própria para acompanhar pedidos, estado, artigos e contacto do cliente.
