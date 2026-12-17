@@ -33,7 +33,7 @@ npm run dev
 
 ## Estado da base de dados
 
-O projeto Supabase contém atualmente 48 tabelas no schema `public`, com RLS ativado. A empresa D.PEDRO SOLUÇÕES está registada, mas a conta proprietária ainda necessita de associação e validação. RLS ativado não significa que todas as políticas estejam concluídas: rever o isolamento por empresa antes de expor a Data API. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
+O projeto Supabase contém atualmente 52 tabelas no schema `public`, com RLS ativado. A empresa D.PEDRO SOLUÇÕES está registada, mas a conta proprietária ainda necessita de associação e validação. RLS ativado não significa que todas as políticas estejam concluídas: rever o isolamento por empresa antes de expor a Data API. RLS ativado não significa que as políticas de acesso já estejam concluídas: rever e implementar políticas tenant-safe antes de expor a Data API.
 
 Migrações registadas no Supabase:
 
@@ -66,6 +66,7 @@ Migrações registadas no Supabase:
 - `027_bna_reference_exchange_rates`
 - `028_policy_and_function_hardening`
 - `029_split_tenant_manager_write_policies`
+- `030_better_auth_core_schema`
 
 A numeração 006 está ausente no ledger atual; não renumerar migrações já aplicadas. Consultar o histórico real do Supabase antes de executar qualquer SQL. Não reaplicar migrações cegamente.
 
@@ -73,7 +74,7 @@ A numeração 006 está ausente no ledger atual; não renumerar migrações já 
 
 O Worker `dpedrosolucoes-erp` existe, mas a verificação de infraestrutura identificou ausência de bindings e de configuração Hyperdrive. O código atual ainda lê `process.env.DATABASE_URL`; antes de publicar no Workers, adaptar e testar o acesso PostgreSQL para o binding Hyperdrive e validar a compatibilidade do Next.js com o adaptador escolhido.
 
-Não executar deploy de um Worker genérico como se fosse a aplicação Next.js. A publicação só fica concluída depois de: compatibilidade validada, binding Hyperdrive ligado ao PostgreSQL, segredos configurados no ambiente Cloudflare, autenticação e migrações Better Auth preparadas, build/deploy concluído e testes reais de ponta a ponta.
+Não executar deploy de um Worker genérico como se fosse a aplicação Next.js. A publicação só fica concluída depois de: compatibilidade validada, binding Hyperdrive ligado ao PostgreSQL, segredos configurados no ambiente Cloudflare, autenticação Better Auth e migrações preparadas, build/deploy concluído e testes reais de ponta a ponta.
 
 ## Variáveis privadas
 
