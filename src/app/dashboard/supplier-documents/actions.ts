@@ -66,6 +66,7 @@ export async function importSupplierCatalogCsv(formData: FormData) {
     }
     return {
       supplier_name:value("supplier_name"), sku, name, category:value("category"), unit:value("unit") || "UN",
+      description:`${name}. Categoria: ${value("category")||"Não classificada"}. Unidade comercial: ${value("unit")||"UN"}. Fornecedor de referência: ${value("supplier_name")}. Referência de origem: ${value("source_document")}. Confirmar ficha técnica, disponibilidade, validade do preço, impostos e condições de entrega antes da venda.`,
       cost_price:cost, currency, source_document:value("source_document"), pricing_basis:value("pricing_basis"),
       price_is_estimate:value("price_is_estimate").toLowerCase() !== "false",
     };
@@ -87,12 +88,12 @@ export async function importSupplierCatalogCsv(formData: FormData) {
     await client.query("begin");
     const updateResult = await client.query(
       `update public.products p set
-         name=x.name, category=x.category, unit=x.unit, cost_price=x.cost_price,
+         name=x.name, description=x.description, category=x.category, unit=x.unit, cost_price=x.cost_price,
          sale_price=round(x.cost_price*1.25,2), currency=x.currency, markup_percent=25,
          supplier_id=x.supplier_id, source_document=x.source_document, pricing_basis=x.pricing_basis,
          price_is_estimate=x.price_is_estimate, is_active=true
        from jsonb_to_recordset($2::jsonb) as x(
-         supplier_id uuid, sku text, name text, category text, unit text, cost_price numeric,
+          supplier_id uuid, sku text, name text, description text, category text, unit text, cost_price numeric,
          currency text, source_document text, pricing_basis text, price_is_estimate boolean
        )
        where p.company_id=$1 and p.sku=x.sku`,
@@ -101,8 +102,8 @@ export async function importSupplierCatalogCsv(formData: FormData) {
     updated = updateResult.rowCount ?? 0;
     const insertResult = await client.query(
       `insert into public.products
-         (company_id,sku,name,category,unit,cost_price,sale_price,currency,markup_percent,supplier_id,source_document,pricing_basis,price_is_estimate,is_active)
-       select $1,x.sku,x.name,x.category,x.unit,x.cost_price,round(x.cost_price*1.25,2),x.currency,25,
+         (company_id,sku,name,description,category,unit,cost_price,sale_price,currency,markup_percent,supplier_id,source_document,pricing_basis,price_is_estimate,is_active)
+       select $1,x.sku,x.name,x.description,x.category,x.unit,x.cost_price,round(x.cost_price*1.25,2),x.currency,25,
               x.supplier_id,x.source_document,x.pricing_basis,x.price_is_estimate,true
        from jsonb_to_recordset($2::jsonb) as x(
          supplier_id uuid, sku text, name text, category text, unit text, cost_price numeric,
