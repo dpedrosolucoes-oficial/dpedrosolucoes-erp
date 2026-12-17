@@ -16,7 +16,7 @@ Plataforma integrada de gestão empresarial da **D.PEDRO SOLUÇÕES — Comérci
 - Catálogo público, pedidos de orçamento/encomenda, ecrã de e-commerce e módulos de gestão.
 
 ### Dados reais disponíveis para o gráfico
-Na última consulta à base de dados (17/12/2026), as tabelas de vendas, pedidos de orçamento, compras, movimentos financeiros, movimentos de stock e projetos ainda não tinham registos para a empresa. Por isso, o gráfico deve apresentar zero até existirem operações reais. A base tinha 55 produtos e 8 serviços; a lista adicional de 1.021 linhas de fornecedores ainda aguarda importação. O gráfico atual não simula vendas nem atividade.
+Na consulta à base de dados (17/12/2026), o histórico dos últimos 14 dias mostrou 54 registos de produtos e 8 serviços em 16/12, mais 1 produto em 17/12. Vendas, pedidos de orçamento, compras, movimentos financeiros, movimentos de stock e projetos ainda estavam a zero. O painel gráfico inclui agora produtos e serviços para refletir essas atividades reais; não simula vendas nem outras operações. A base tinha 55 produtos e 8 serviços; a lista adicional de 1.021 linhas de fornecedores ainda aguarda importação.
 
 ### Publicação real — sequência obrigatória
 1. **Compatibilidade:** o CI executou com sucesso `npm run lint`, `npm run typecheck`, `npm run build` e `npx vinext check` no commit anterior ao painel gráfico. Repetir o CI para cada novo commit e resolver todos os erros.
@@ -258,6 +258,6 @@ O módulo `/dashboard/landed-costs` distribui frete, seguro, alfândega e manuse
 
 ## Painel gráfico do administrador
 
-O componente `src/app/dashboard/admin-activity-panel.tsx` consulta os dados reais do tenant e é mostrado apenas a perfis `owner` e `admin`. O gráfico apresenta contagens diárias de vendas, orçamentos, compras, finanças, movimentos de stock e projetos nos últimos 14 dias. Os cartões mostram os totais reais de vendas, orçamentos, compras, finanças, stock, projetos, clientes e produtos ativos. A lista recente apresenta registos reais de clientes, produtos, serviços e operações. Se ainda não houver movimentos, a interface apresenta zero e explica que não há atividade — não cria números, vendas, clientes ou testemunhos artificiais.
+O componente `src/app/dashboard/admin-activity-panel.tsx` consulta os dados reais do tenant e é mostrado apenas a perfis `owner` e `admin`. O gráfico apresenta contagens diárias de vendas, orçamentos, compras, finanças, movimentos de stock, projetos, produtos e serviços nos últimos 14 dias. Os cartões mostram os totais reais de vendas, orçamentos, compras, finanças, stock, projetos, clientes e produtos ativos. A lista recente apresenta registos reais de clientes, produtos, serviços e operações. Se ainda não houver movimentos, a interface apresenta zero e explica que não há atividade — não cria números, vendas, clientes ou testemunhos artificiais.
 
 O último CI completo anterior a este painel passou em lint, TypeScript, build e verificação preliminar `vinext check`. O novo painel e as alterações subsequentes ainda precisam de um novo CI verde antes do deploy.
