@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 
-type Product = { id: string; name: string; category: string; description: string; icon: string; salePrice?: number | null; currency?: string; priceIsEstimate?: boolean; pricingBasis?: string; imageUrl?:string|null; videoUrl?:string|null; manufacturer?:string|null; origin?:string|null; kind?:"product"|"service" };
+type Product = { id: string; name: string; category: string; description: string; icon: string; salePrice?: number | null; currency?: string; priceIsEstimate?: boolean; pricingBasis?: string; imageUrl?:string|null; videoUrl?:string|null; manufacturer?:string|null; origin?:string|null; partnerName?:string|null; kind?:"product"|"service" };
 type Testimonial = {customer_name:string;customer_company:string|null;title:string|null;testimonial:string;media_url:string|null;media_type:string};
 export function CatalogoClient({ products, testimonials=[] }: { products: Product[]; testimonials?:Testimonial[] }) {
   const categories = ["Todas", ...Array.from(new Set(products.map((product) => product.category)))];
@@ -76,7 +76,7 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
               <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">{product.category}</p>
               <h3 className="mt-1 text-base font-bold text-[#12243a]">{product.name}</h3>
               <p className="mt-2 flex-1 text-xs leading-6 text-slate-500">{product.description}</p>
-              {(product.manufacturer || product.origin) && <p className="mt-2 text-[10px] text-slate-500">{product.manufacturer ? `Fabricante: ${product.manufacturer}` : ""}{product.manufacturer&&product.origin ? " · " : ""}{product.origin ? `Origem: ${product.origin}` : ""}</p>}
+              {(product.manufacturer || product.origin || product.partnerName) && <p className="mt-2 text-[10px] text-slate-500">{product.manufacturer ? `Fabricante: ${product.manufacturer}` : ""}{product.manufacturer&&product.origin ? " · " : ""}{product.origin ? `Origem: ${product.origin}` : ""}{product.partnerName ? ` · Parceiro: ${product.partnerName}` : ""}</p>}
               <div className="mt-3 rounded-lg bg-slate-50 p-3">
                 <p className="text-sm font-bold text-[#12243a]">{product.salePrice === null || product.salePrice === undefined ? "Preço sob orçamento" : new Intl.NumberFormat("pt-AO",{style:"currency",currency:"AOA",maximumFractionDigits:0}).format(product.salePrice)}</p>
                 {product.priceIsEstimate && <p className="mt-1 text-[10px] leading-4 text-amber-700">{product.salePrice == null ? "A taxa cambial ou o custo final aguarda validação." : "Preço de referência · confirmar encargos, transporte e disponibilidade."}</p>}
