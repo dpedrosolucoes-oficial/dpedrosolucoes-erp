@@ -44,7 +44,7 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
       const response = await fetch("/api/cotacoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, observacoes: [form.observacoes,...selectedProducts.filter(p=>selectedPackages[p.id]).map(p=>`Pacote ${p.name}: ${selectedPackages[p.id]}`)].filter(Boolean).join("\\n"), items: selectedProducts.map((product) => ({ productId: product.id, productName: product.name, quantity: selected[product.id] })) }),
+        body: JSON.stringify({ ...form, observacoes: [form.observacoes,...selectedProducts.filter(p=>selectedPackages[p.id]).map(p=>`Pacote ${p.name}: ${selectedPackages[p.id]}`)].filter(Boolean).join("\n"), items: selectedProducts.map((product) => ({ productId: product.id, productName: product.name, quantity: selected[product.id] })) }),
       });
       const data = (await response.json()) as { error?: string; reference?: string };
       if (!response.ok) { setFeedback({ type: "error", message: data.error ?? "Não foi possível registar o pedido. Tente novamente." }); return; }
