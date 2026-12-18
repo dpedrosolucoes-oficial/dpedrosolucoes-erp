@@ -14,6 +14,8 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [page, setPage] = useState(1);
+  const [whatsappFallback, setWhatsappFallback] = useState("");
   const [form, setForm] = useState({ nome: "", empresa: "", nif: "", email: "", telefone: "", observacoes: "", local_atendimento:"online", tipo_pedido:"orcamento" });
 
   const visibleProducts = useMemo(() => products.filter((product) => {
@@ -22,7 +24,17 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
     const matchesSearch = !query || `${product.name} ${product.category} ${product.description} ${product.manufacturer||""} ${product.origin||""}`.toLocaleLowerCase("pt").includes(query);
     return matchesCategory && matchesSearch;
   }), [category, search, products]);
+  const pageSize = 24;
+  const totalPages = Math.max(1, Math.ceil(visibleProducts.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageProducts = visibleProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const selectedProducts = products.filter((product) => (selected[product.id] ?? 0) > 0);
+
+  function buildWhatsAppFallback() {
+    const itemLines = selectedProducts.map((product) => `- ${product.name} [${product.id}] × ${selected[product.id]}`).join("\n");
+    const message = `PEDIDO DE ORÇAMENTO — D.PEDRO SOLUÇÕES\nNome: ${form.nome}\nEmpresa: ${form.empresa}\nNIF: ${form.nif}\nEmail: ${form.email}\nTelefone: ${form.telefone}\nTipo: ${form.tipo_pedido}\nAtendimento: ${form.local_atendimento}\n\nArtigos:\n${itemLines}\n\nObservações: ${form.observacoes}\nSolicito confirmação de preço, disponibilidade, fotografia e prazo de entrega.`;
+    return `https://wa.me/244946299834?text=${encodeURIComponent(message)}`;
+  }
   const itemCount = Object.values(selected).reduce((total, quantity) => total + quantity, 0);
 
   function changeQuantity(id: string, delta: number) {
@@ -33,6 +45,7 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
       return updated;
     });
     setFeedback(null);
+    setWhatsappFallback("");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -47,12 +60,13 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
         body: JSON.stringify({ ...form, observacoes: [form.observacoes,...selectedProducts.filter(p=>selectedPackages[p.id]).map(p=>`Pacote ${p.name}: ${selectedPackages[p.id]}`)].filter(Boolean).join("\n"), items: selectedProducts.map((product) => ({ productId: product.id, productName: product.name, quantity: selected[product.id] })) }),
       });
       const data = (await response.json()) as { error?: string; reference?: string };
-      if (!response.ok) { setFeedback({ type: "error", message: data.error ?? "Não foi possível registar o pedido. Tente novamente." }); return; }
+      if (!response.ok) { setWhatsappFallback(buildWhatsAppFallback()); setFeedback({ type: "error", message: "O registo automático ainda depende da ligação à base de dados. O seu pedido está preparado para ser enviado directamente à equipa comercial pelo WhatsApp." }); return; }
       setFeedback({ type: "success", message: `Pedido registado com sucesso. Referência: ${data.reference}. A equipa comercial poderá entrar em contacto.` });
+      setWhatsappFallback("");
       setSelected({});
       setForm({ nome: "", empresa: "", nif: "", email: "", telefone: "", observacoes: "", local_atendimento:"online", tipo_pedido:"orcamento" });
       setFormOpen(false);
-    } catch { setFeedback({ type: "error", message: "Não foi possível contactar o servidor. Verifique a ligação e tente novamente." }); }
+    } catch { setWhatsappFallback(buildWhatsAppFallback()); setFeedback({ type: "error", message: "Não foi possível registar online. Pode enviar o pedido preparado directamente pelo WhatsApp da empresa." }); }
     finally { setBusy(false); }
   }
 
@@ -62,13 +76,13 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
         <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Produtos e serviços</p><h2 className="mt-2 text-2xl font-bold text-[#12243a] sm:text-3xl">Explore a loja</h2><p className="mt-2 text-sm text-slate-500">Preços de venda em AOA. Escolha artigos para pedir orçamento ou encomenda.</p></div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><strong className="text-[#12243a]">{itemCount}</strong> unidade(s) selecionada(s)</div>
       </div>
-      {feedback && <div role="status" className={`mt-6 rounded-xl border p-4 text-sm ${feedback.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`}>{feedback.message}</div>}
+      {feedback && <div role="status" className={`mt-6 rounded-xl border p-4 text-sm ${feedback.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{feedback.message}{whatsappFallback && <a href={whatsappFallback} target="_blank" rel="noreferrer" className="mt-3 inline-flex rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white">Continuar pelo WhatsApp ↗</a>}</div>}
       <div className="mt-8 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
-        <label className="flex h-12 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 text-slate-400 focus-within:border-blue-400"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar produtos, marcas, fabricantes ou serviços..." className="w-full bg-transparent text-sm text-slate-800 outline-none" /></label>
-        <div className="flex gap-2 overflow-x-auto pb-1">{categories.map((item) => <button key={item} type="button" onClick={() => setCategory(item)} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition ${category === item ? "border-[#1b527c] bg-[#1b527c] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"}`}>{item}</button>)}</div>
+        <label className="flex h-12 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 text-slate-400 focus-within:border-blue-400"><span>⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Pesquisar produtos, marcas, fabricantes ou serviços..." className="w-full bg-transparent text-sm text-slate-800 outline-none" /></label>
+        <div className="flex gap-2 overflow-x-auto pb-1">{categories.map((item) => <button key={item} type="button" onClick={() => { setCategory(item); setPage(1); }} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition ${category === item ? "border-[#1b527c] bg-[#1b527c] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"}`}>{item}</button>)}</div>
       </div>
       <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleProducts.map((product) => (
+        {pageProducts.map((product) => (
           <article key={product.id} className="flex min-h-[390px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div role="img" aria-label={product.imageUrl ? `Imagem de ${product.name}` : `Imagem ilustrativa pendente para ${product.name}`} className="relative h-48 bg-slate-100 bg-cover bg-center" style={product.imageUrl ? {backgroundImage:`url("${product.imageUrl}")`} : undefined}>
               {!product.imageUrl && <div className="grid h-full place-items-center text-5xl text-slate-300">{product.icon}</div>}
@@ -81,7 +95,8 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
               {(product.manufacturer || product.origin || product.partnerName) && <p className="mt-2 text-[10px] text-slate-500">{product.manufacturer ? `Fabricante: ${product.manufacturer}` : ""}{product.manufacturer&&product.origin ? " · " : ""}{product.origin ? `Origem: ${product.origin}` : ""}{product.partnerName ? ` · Parceiro: ${product.partnerName}` : ""}</p>}
               <div className="mt-3 rounded-lg bg-slate-50 p-3">
                 <p className="text-sm font-bold text-[#12243a]">{product.salePrice === null || product.salePrice === undefined ? "Preço sob orçamento" : new Intl.NumberFormat("pt-AO",{style:"currency",currency:"AOA",maximumFractionDigits:0}).format(product.salePrice)}</p>
-                {product.priceIsEstimate && <p className="mt-1 text-[10px] leading-4 text-amber-700">{product.salePrice == null ? "A taxa cambial ou o custo final aguarda validação." : "Preço de referência · confirmar encargos, transporte e disponibilidade."}</p>}
+                {product.priceIsEstimate && <p className="mt-1 text-[10px] leading-4 text-amber-700">{product.salePrice == null ? "Preço e disponibilidade sujeitos a confirmação comercial." : "Preço de referência · confirmar encargos, transporte e disponibilidade."}</p>}
+                {product.pricingBasis && <p className="mt-1 text-[10px] leading-4 text-slate-500">{product.pricingBasis}</p>}
               </div>
               {product.packages && product.packages.length>0 && <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-blue-800">Pacotes de software verificados</p>{product.packages.map(pkg=><label key={pkg.code} className="mt-2 flex items-start justify-between gap-2 text-xs text-slate-700"><span><strong>{pkg.name}</strong>{pkg.description&&<span className="block text-[10px] text-slate-500">{pkg.description}</span>}</span><span className="whitespace-nowrap font-bold">{pkg.sale_price_aoa===null?"Sob orçamento":new Intl.NumberFormat("pt-AO",{maximumFractionDigits:0}).format(Number(pkg.sale_price_aoa))+" AOA"}</span></label>)}<label className="mt-3 block text-[10px] font-semibold text-slate-700">Pacote pretendido<select value={selectedPackages[product.id]||""} onChange={e=>setSelectedPackages(v=>({...v,[product.id]:e.target.value}))} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs"><option value="">Escolher depois / indicar nas observações</option>{product.packages.map(pkg=><option key={pkg.code} value={pkg.name}>{pkg.name}</option>)}</select></label></div>}
               {product.sourceUrl && <a href={product.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 text-xs font-semibold text-blue-700">Visitar site KanawaSoft ↗</a>}
@@ -97,6 +112,7 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
           </article>
         ))}
       </div>
+      {visibleProducts.length > 0 && <nav className="mt-8 flex flex-wrap items-center justify-between gap-3" aria-label="Paginação do catálogo"><p className="text-xs text-slate-500">A mostrar {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleProducts.length).toLocaleString("pt-AO")} de {visibleProducts.length.toLocaleString("pt-AO")} produtos</p><div className="flex items-center gap-2"><button type="button" disabled={currentPage===1} onClick={()=>setPage(v=>Math.max(1,v-1))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold disabled:opacity-40">Anterior</button><span className="text-xs font-semibold text-slate-600">Página {currentPage} / {totalPages}</span><button type="button" disabled={currentPage===totalPages} onClick={()=>setPage(v=>Math.min(totalPages,v+1))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold disabled:opacity-40">Seguinte</button></div></nav>}
       {visibleProducts.length === 0 && <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center"><p className="font-semibold text-[#12243a]">Nenhum resultado encontrado</p><p className="mt-2 text-sm text-slate-500">Altere a pesquisa ou escolha outra categoria.</p></div>}
       {testimonials.length>0 && <section className="mt-16"><p className="text-xs font-bold uppercase tracking-wider text-orange-600">Experiências verificadas</p><h2 className="mt-2 text-2xl font-bold text-[#12243a]">O que dizem os nossos clientes</h2><div className="mt-6 grid gap-4 md:grid-cols-2">{testimonials.map((item,index)=><article key={index} className="rounded-2xl border border-slate-200 bg-white p-6"><p className="text-sm leading-7 text-slate-600">“{item.testimonial}”</p><p className="mt-4 text-sm font-bold text-[#12243a]">{item.customer_name}</p><p className="mt-1 text-xs text-slate-500">{[item.title,item.customer_company].filter(Boolean).join(" · ")}</p>{item.media_url && item.media_type==="video" && <a href={item.media_url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs font-semibold text-blue-700">Ver testemunho em vídeo ↗</a>}</article>)}</div></section>}
       <div className="mt-10 flex flex-col items-start justify-between gap-5 rounded-2xl bg-[#12243a] p-6 text-white sm:flex-row sm:items-center sm:p-8">
