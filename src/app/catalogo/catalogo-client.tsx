@@ -85,7 +85,7 @@ export function CatalogoClient({ products, testimonials=[] }: { products: Produc
         {pageProducts.map((product) => (
           <article key={product.id} className="flex min-h-[390px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div role="img" aria-label={product.imageUrl ? `Imagem de ${product.name}` : `Imagem ilustrativa pendente para ${product.name}`} className="relative h-48 bg-slate-100 bg-cover bg-center" style={product.imageUrl ? {backgroundImage:`url("${product.imageUrl}")`} : undefined}>
-              {!product.imageUrl && <div className="grid h-full place-items-center text-5xl text-slate-300">{product.icon}</div>}
+              {!product.imageUrl && <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-300"><span className="text-5xl">{product.icon}</span><span className="rounded-full bg-white/80 px-3 py-1 text-[10px] font-semibold text-slate-500">Fotografia do fabricante pendente</span></div>}
               <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[10px] font-bold text-[#12243a]">{product.kind === "service" ? "SERVIÇO" : "PRODUTO"}</span>
             </div>
             <div className="flex flex-1 flex-col p-5">
