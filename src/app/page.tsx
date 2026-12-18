@@ -36,6 +36,20 @@ export default function HomePage() {
             <a href="#publicidade" className="transition hover:text-orange-600">Vídeos</a>
             <Link href="/contactos" className="transition hover:text-orange-600">Contactos</Link>
           </nav>
+          <details className="relative md:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-lg border border-slate-200 px-3 text-sm font-semibold text-[#12243a] [&::-webkit-details-marker]:hidden" aria-label="Abrir menu de navegação">
+              <span aria-hidden="true">☰</span><span className="ml-2">Menu</span>
+            </summary>
+            <nav className="absolute right-0 top-14 z-50 grid w-60 gap-1 rounded-xl border border-slate-200 bg-white p-3 text-sm font-medium text-slate-700 shadow-xl" aria-label="Navegação móvel">
+              <Link className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="/empresa">Empresa</Link>
+              <Link className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="/servicos">Serviços</Link>
+              <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="#plataforma">Plataforma ERP</a>
+              <Link className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="/catalogo">Catálogo</Link>
+              <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="#inovacao-criativa">Inovação criativa</a>
+              <a className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="#publicidade">Vídeos</a>
+              <Link className="rounded-lg px-3 py-2.5 hover:bg-slate-50" href="/contactos">Contactos</Link>
+            </nav>
+          </details>
           <Link href="/login" className="rounded-lg bg-[#12243a] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#234464] sm:text-sm">
             Aceder ao ERP <span aria-hidden="true">→</span>
           </Link>
@@ -108,6 +122,63 @@ export default function HomePage() {
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div className="max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-600">Plataforma de gestão</p><h2 className="mt-3 text-3xl font-bold tracking-tight text-[#12243a]">Um ERP, várias áreas ligadas.</h2><p className="mt-4 text-sm leading-7 text-slate-500">A estrutura contempla os módulos abaixo. As funcionalidades continuam em implementação e validação antes da utilização em produção.</p></div><div className="flex flex-wrap gap-3"><Link href="/catalogo" className="w-fit rounded-lg bg-orange-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-600">Ver catálogo</Link><Link href="/login" className="w-fit rounded-lg border border-[#12243a] px-5 py-3 text-sm font-bold text-[#12243a] transition hover:bg-[#12243a] hover:text-white">Área reservada <span aria-hidden="true">→</span></Link></div></div>
         <div className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {modules.map(([title, description], index) => <article key={title} className="flex gap-4 rounded-xl border border-slate-200 bg-white p-5"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#edf3f8] text-xs font-black text-[#1b527c]">{String(index + 1).padStart(2, "0")}</span><div><h3 className="text-sm font-bold text-[#12243a]">{title}</h3><p className="mt-1.5 text-xs leading-6 text-slate-500">{description}</p></div></article>)}
+        </div>
+      </section>
+
+      <section id="inovacao-criativa" className="border-y border-slate-200 bg-[#f5f7fa]">
+        <div className="mx-auto max-w-7xl px-5 py-16 sm:py-20">
+          <div className="grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-end">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-600">Nova área de desenvolvimento</p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#12243a] sm:text-4xl">D.PEDRO Inovação Criativa</h2>
+              <p className="mt-4 text-sm leading-7 text-slate-600">Uma iniciativa empresarial proposta para transformar criatividade, conhecimento técnico e tecnologia em produtos e serviços com valor comercial, promovendo competências e oportunidades em Angola.</p>
+              <p className="mt-3 text-xs leading-6 text-slate-500">Projecto em preparação. A participação em programas de apoio, incubação ou financiamento depende dos critérios de elegibilidade e aprovação das entidades competentes.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                ["Design e interiores", "Identidade visual, design gráfico, decoração e visualização 3D."],
+                ["Publicidade e audiovisual", "Conteúdos institucionais, fotografia autorizada, vídeo e campanhas."],
+                ["Software e soluções digitais", "Websites, plataformas empresariais e ferramentas de produtividade."],
+                ["Inovação tecnológica", "Automação, integração de sistemas e experiências digitais."],
+              ].map(([title, description], index) => (
+                <article key={title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <span className="text-xs font-black tracking-widest text-orange-600">{String(index + 1).padStart(2, "0")}</span>
+                  <h3 className="mt-3 text-sm font-bold text-[#12243a]">{title}</h3>
+                  <p className="mt-2 text-xs leading-6 text-slate-500">{description}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href="/contactos" className="rounded-lg bg-[#12243a] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#234464]">Apresentar uma ideia ou parceria</Link>
+            <Link href="/empresa" className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-bold text-[#12243a] transition hover:bg-white">Conhecer a empresa</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:py-20">
+        <div className="max-w-2xl">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-600">Relação com fornecedores</p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#12243a]">Uma parceria comercial clara, do primeiro contacto à entrega.</h2>
+          <p className="mt-4 text-sm leading-7 text-slate-500">A D.PEDRO SOLUÇÕES procura estabelecer relações profissionais e duradouras com fabricantes, distribuidores e prestadores de serviços, com informação organizada e acompanhamento de cada oportunidade.</p>
+        </div>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["01", "Apresentação", "Conhecemos a empresa, as marcas, as certificações e as áreas de fornecimento."],
+            ["02", "Consulta comercial", "Reunimos catálogos, fichas técnicas, preços, quantidades mínimas e condições."],
+            ["03", "Análise e proposta", "Avaliamos requisitos, custos logísticos, prazos e preparamos uma proposta comercial."],
+            ["04", "Acompanhamento", "Organizamos encomendas, documentação, receção e comunicação pós-venda."],
+          ].map(([number, title, description]) => (
+            <article key={number} className="rounded-xl border border-slate-200 bg-white p-5">
+              <span className="text-xs font-black tracking-widest text-orange-600">{number}</span>
+              <h3 className="mt-3 text-sm font-bold text-[#12243a]">{title}</h3>
+              <p className="mt-2 text-xs leading-6 text-slate-500">{description}</p>
+            </article>
+          ))}
+        </div>
+        <div className="mt-7 rounded-xl bg-[#12243a] p-6 text-white sm:flex sm:items-center sm:justify-between sm:gap-6">
+          <div><h3 className="font-bold">É fabricante ou fornecedor?</h3><p className="mt-1 text-sm leading-6 text-slate-300">Envie a apresentação da sua empresa e o catálogo dos produtos ou serviços.</p></div>
+          <Link href="/contactos" className="mt-4 inline-flex rounded-lg bg-orange-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-400 sm:mt-0">Propor parceria <span aria-hidden="true" className="ml-2">→</span></Link>
         </div>
       </section>
 
