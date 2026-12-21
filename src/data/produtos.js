@@ -12929,7 +12929,7 @@ export const produtosComplementares = [
   {
     "name": "Varão de construção A500ER 6 mm, barra de 12 m",
     "sku": "115000612",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 1870.75,
@@ -12944,7 +12944,7 @@ export const produtosComplementares = [
   {
     "name": "Varão de construção LD1 A500NR 8 mm, barra de 12 m",
     "sku": "11500L0812",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 1088,
@@ -12959,7 +12959,7 @@ export const produtosComplementares = [
   {
     "name": "Varão de construção LD1 A500NR 10 mm, barra de 12 m",
     "sku": "11500L1012",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 1088,
@@ -12974,7 +12974,7 @@ export const produtosComplementares = [
   {
     "name": "Varão de construção LD1 A500NR 12 mm, barra de 12 m",
     "sku": "11500L1212",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 1088,
@@ -12989,7 +12989,7 @@ export const produtosComplementares = [
   {
     "name": "Varão de construção LD1 A500NR 16 mm, barra de 12 m",
     "sku": "11500L1612",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 1088,
@@ -13004,7 +13004,7 @@ export const produtosComplementares = [
   {
     "name": "Varão de construção LD1 A500NR 20 mm, barra de 12 m",
     "sku": "11500L2012",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 1088,
@@ -13019,7 +13019,7 @@ export const produtosComplementares = [
   {
     "name": "Varão de construção LD1 A500NR 25 mm, barra de 12 m",
     "sku": "11500L2512",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 1088,
@@ -13034,7 +13034,7 @@ export const produtosComplementares = [
   {
     "name": "Varão de construção LD1 A500NR 32 mm, barra de 12 m",
     "sku": "11500L3212",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 1088,
@@ -13049,7 +13049,7 @@ export const produtosComplementares = [
   {
     "name": "Varão moldado A500ER, diâmetro 6 mm",
     "sku": "1250006",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 2425,
@@ -13064,7 +13064,7 @@ export const produtosComplementares = [
   {
     "name": "Estribo de construção 10 × 10 cm, 6 mm",
     "sku": "12500061010",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 315.25,
@@ -13079,7 +13079,7 @@ export const produtosComplementares = [
   {
     "name": "Arame recozido n.º 18 (1,2 mm)",
     "sku": "2118",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 1700,
@@ -13094,7 +13094,7 @@ export const produtosComplementares = [
   {
     "name": "Malha sol AQ50 10 × 10 × 5 mm, painel 6 × 2,4 m",
     "sku": "PRO30AQ50P",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 95150,
@@ -13109,7 +13109,7 @@ export const produtosComplementares = [
   {
     "name": "Tubo redondo de aço 16 × 1,25 mm, 5,8–6 m",
     "sku": "40001600125",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 4476,
@@ -13124,7 +13124,7 @@ export const produtosComplementares = [
   {
     "name": "Tubo redondo de aço 21,3 × 2 mm, 1/2 polegada, 5,8–6 m",
     "sku": "40002130200",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 8886,
@@ -13139,7 +13139,7 @@ export const produtosComplementares = [
   {
     "name": "Tubo redondo de aço 26,9 × 2 mm, 5,8–6 m",
     "sku": "40002690200",
-    "category": "Produtos siderúrgicos e construção",
+    "category": "Construção civil e produtos siderúrgicos",
     "manufacturer": "ACAIL",
     "currency": "AOA",
     "costPrice": 12080,
@@ -13378,5 +13378,5 @@ export const produtosComplementares = [
   }
 ];
 export const produtos = [...catalogoBase.products, ...produtosComplementares];
-export const categoriasProdutos = ["Acessórios de deteção de incêndio","Acessórios e mobiliário infantil","Automatização e controlo de acessos","Cadeiras, sofás e assentos","Camas, berços e colchões infantis","Construção civil e produtos siderúrgicos","Detetores autónomos","Deteção de gás e CO","Deteção e alarme de incêndio","Energia solar, baterias e inversores","Iluminação decorativa","Informática e material de escritório","Material elétrico e acessórios industriais","Mobiliário infantil e juvenil","Proteção elétrica e para-raios","Químicos, adesivos e revestimentos","Refrigeração industrial e comercial","Segurança eletrónica e videovigilância","Sinalização e aviso de incêndio","Têxteis e acessórios de quarto","Válvulas de segurança de gás"];
+export const categoriasProdutos = ["Acessórios de deteção de incêndio","Acessórios e mobiliário infantil","Automatização e controlo de acessos","Cadeiras, sofás e assentos","Camas, berços e colchões infantis","Construção civil e produtos siderúrgicos","Deteção de gás e CO","Deteção e alarme de incêndio","Detetores autónomos","Energia solar, baterias e inversores","Iluminação decorativa","Informática e material de escritório","Material elétrico e acessórios industriais","Mobiliário infantil e juvenil","Plásticos e utilidades","Proteção elétrica e para-raios","Químicos, adesivos e revestimentos","Refrigeração industrial e comercial","Segurança eletrónica e videovigilância","Sinalização e aviso de incêndio","Têxteis e acessórios de quarto","Válvulas de segurança de gás"];
 export default produtos;
