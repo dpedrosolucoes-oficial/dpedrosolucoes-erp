@@ -26,7 +26,33 @@ if (!Number.isFinite(defaultMarkup) || defaultMarkup < 0 || defaultMarkup > 500)
 
 if (!fs.existsSync(inputPath)) throw new Error(`Ficheiro de entrada não encontrado: ${inputPath}`);
 const parsed = JSON.parse(fs.readFileSync(inputPath, "utf8"));
-const products = Array.isArray(parsed) ? parsed : parsed.products;
+const baseProducts = Array.isArray(parsed) ? parsed : parsed.products;
+const complementaryModule = await import("../src/data/produtos.js");
+const complementarySource = Array.isArray(complementaryModule.produtosComplementares)
+  ? complementaryModule.produtosComplementares
+  : [];
+const deferredComplementary = complementarySource.filter((item) =>
+  item?.costPrice === null || item?.costPrice === undefined || item?.costPrice === ""
+);
+const importableComplementary = complementarySource
+  .filter((item) => item?.costPrice !== null && item?.costPrice !== undefined && item?.costPrice !== "")
+  .map((item) => ({
+    name: item.name,
+    sku: item.sku,
+    description: item.description ?? null,
+    category: item.category ?? "Por classificar",
+    unit: item.unit ?? "un",
+    cost_price: item.costPrice,
+    currency: item.currency,
+    markup_percent: item.markupPercent ?? 25,
+    is_active: false,
+    price_is_estimate: false,
+    source_document: item.sourceDocument ?? null,
+    pricing_basis: item.priceStatus ?? "Custo extraído de catálogo; confirmar preço, moeda, transporte e disponibilidade.",
+    manufacturer: item.manufacturer ?? null,
+    product_origin: item.productOrigin ?? null,
+  }));
+const products = [...baseProducts, ...importableComplementary];
 const companyId = process.env.COMPANY_ID || parsed.metadata?.company_id;
 if (!Array.isArray(products) || !products.length) throw new Error("JSON sem produtos.");
 if (!companyId) throw new Error("Defina COMPANY_ID ou metadata.company_id no JSON.");
@@ -93,7 +119,10 @@ for (const [i, item] of products.entries()) {
   });
 }
 
-console.log(`Registos no JSON: ${products.length}`);
+console.log(`Registos no JSON Gmail: ${baseProducts.length}`);
+console.log(`Complementares com custo documentado: ${importableComplementary.length}`);
+console.log(`Complementares sem custo (adiados, não importados): ${deferredComplementary.length}`);
+console.log(`Total de registos candidatos: ${products.length}`);
 console.log(`Registos válidos: ${rows.length}`);
 console.log(`Com preço de venda em AOA: ${rows.filter(r => r.sale_price_aoa !== null).length}`);
 for (const row of rows.slice(0, 15)) {
