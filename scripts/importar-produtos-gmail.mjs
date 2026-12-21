@@ -41,10 +41,16 @@ for (const [i, item] of products.entries()) {
   const line = i + 1;
   const required = ["name", "sku", "cost_price", "currency"];
   const missing = required.filter(k => item?.[k] === undefined || item[k] === null || item[k] === "");
-  if (missing.length) { errors.push(`Registo ${line}: faltam ${missing.join(", ")}`); continue; }
+  const name = typeof item?.name === "string" ? item.name.trim() : "";
+  if (missing.length || !name) {
+    const details = [...missing, ...(!name && !missing.includes("name") ? ["name vazio"] : [])];
+    errors.push(`Registo ${line}: dados obrigatórios inválidos (${details.join(", ")})`);
+    continue;
+  }
   const sku = String(item.sku).trim();
-  if (!sku || seen.has(sku)) { errors.push(`Registo ${line}: SKU vazio ou duplicado (${sku})`); continue; }
-  seen.add(sku);
+  const normalizedSku = sku.toLocaleUpperCase("en");
+  if (!sku || seen.has(normalizedSku)) { errors.push(`Registo ${line}: SKU vazio ou duplicado (${sku})`); continue; }
+  seen.add(normalizedSku);
   const cost = Number(item.cost_price);
   const markup = Number(item.markup_percent ?? defaultMarkup);
   const currency = String(item.currency).toUpperCase();
@@ -62,7 +68,7 @@ for (const [i, item] of products.entries()) {
   rows.push({
     company_id: companyId,
     sku,
-    name: String(item.name).trim(),
+    name,
     description: item.description ?? null,
     category: item.category ?? "Por classificar",
     unit: item.unit ?? "un",
