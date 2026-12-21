@@ -22,7 +22,7 @@ Os produtos SOGEPLAST e ACAIL foram gravados anteriormente. O lote SERE e Silver
 - SOGEPLAST: preços em AOA com IVA incluído; acréscimo comercial de 25%.
 - ACAIL: preços em AOA sem IVA; acréscimo de 25% calculado antes do IVA.
 - SERE: preços de exportação em USD. O PDF não especifica Incoterm, transporte ou validade; confirmar com fornecedor.
-- Silverado: cotação FOB Mundra em USD/m², MOQ de 1 contentor FCL de 28MT, validade indicada de 10 dias desde 14/12/2026. A validade já terminou; pedir cotação atualizada.
+- Silverado: cotação FOB Mundra em USD/m², MOQ de 1 contentor FCL de 28MT, validade indicada de 10 dias desde 14/12/2026 (até 24/12/2026). Na data desta revisão (21/12/2026), o prazo indicado ainda não terminou; reconfirmar a cotação antes de qualquer encomenda.
 - Não foram incluídos frete, seguro, direitos aduaneiros, instalação ou outros custos logísticos.
 - Os produtos continuam inativos por segurança comercial e não foram publicados no website.
 
